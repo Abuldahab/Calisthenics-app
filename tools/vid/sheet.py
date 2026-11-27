@@ -17,12 +17,12 @@ async def main():
             ts=await pg.evaluate('(()=>{const s=EX.seq;const o=[];let last=null;for(const k of s){if(k.p!==last){o.push(k.t);last=k.p}}return o.slice(+(new URLSearchParams(location.search).get("o")||0),4+ +(new URLSearchParams(location.search).get("o")||0))})()')
             row=[]
             for t in ts:
-                await pg.evaluate(f'draw({t+0.01})');row.append(Image.open(io.BytesIO(await pg.screenshot(type='jpeg',quality=80))).resize((300,300)))
+                await pg.evaluate(f'draw({t+0.01})');row.append(Image.open(io.BytesIO(await pg.screenshot(type='jpeg',quality=80))).resize((240,240)))
             tiles.append(row)
         await b.close()
     srv.terminate()
-    W=Image.new('RGB',(1200,300*len(tiles)),'black')
+    W=Image.new('RGB',(960,240*len(tiles)),'black')
     for i,r in enumerate(tiles):
-        for j,im in enumerate(r): W.paste(im,(j*300,i*300))
+        for j,im in enumerate(r): W.paste(im,(j*240,i*240))
     W.save(out,quality=80)
 asyncio.run(main())

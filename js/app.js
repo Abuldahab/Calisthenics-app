@@ -14,6 +14,16 @@ const VIDEO = {
   'Weighted Dips': 'dips', 'Explosive Chest-to-bar Pull-ups': 'c2b', 'Muscle-up Technique': 'mutech', 'Tuck Inverted Hang': 'invhang',
   'German Hang': 'germanhang', 'Skin the Cat': 'germanhang', 'Vertical Flag': 'vflag', 'Tuck L-sit': 'tuckl', 'Pike Push-up': 'pikepu',
   'Planche Leans': 'pllean', 'Zone 2 Run': 'run', 'Intervals': 'intervals',
+  'Active Hang': 'activehang', 'Scapula Pull-ups': 'scappull', 'Hollow Body Hold': 'hollow', 'Tuck Front Lever Negatives': 'tuckflneg',
+  'Tuck Front Lever': 'tuckfl', 'Advanced Tuck Front Lever': 'advtuckfl', 'One-leg Front Lever': 'onelegfl', 'Straddle Front Lever': 'straddlefl', 'Front Lever': 'fullfl',
+  'Tuck Back Lever': 'tuckbl', 'Advanced Tuck Back Lever': 'advtuckbl', 'One-leg Back Lever': 'onelegbl', 'Straddle Back Lever': 'straddlebl', 'Back Lever': 'fullbl',
+  'Side Plank': 'sideplank', 'Vertical Flag Negatives': 'vflagneg', 'Tuck Flag': 'tuckflag', 'One-leg Flag': 'onelegflag', 'Straddle Flag': 'straddleflag', 'Human Flag': 'fullflag',
+  'Straight-bar Dips': 'sbdips', 'Band-assisted Muscle-ups': 'bandmu', 'Muscle-up Negatives': 'muneg', 'First Muscle-up': 'firstmu', 'Clean Muscle-ups': 'cleanmu', 'Weighted Muscle-up': 'weightedmu',
+  'High Plank': 'highplank', 'Pike Hold': 'pikehold', 'Elevated Pike Hold': 'elevpikehold', 'Half Wall Walk': 'halfwallwalk', 'Toe Pulls': 'toepulls',
+  'Kick-up to Freestanding': 'kickup', 'Freestanding Handstand': 'freehs', 'Support Hold': 'supporthold', 'Knee Raises in Support': 'kneeraise',
+  'One-leg L-sit': 'oneleglsit', 'L-sit': 'lsit', 'Elevated Pike Push-up': 'elevpikepu', 'Wall HSPU Negatives': 'wallhspuneg', 'Wall HSPU': 'wallhspu',
+  'Wall HSPU Volume': 'wallhspuvol', 'Pseudo Planche Push-ups': 'pseudopu', 'Frog Stand': 'frog', 'Advanced Tuck Planche': 'advtuckpl',
+  'Straddle Planche': 'straddlepl', 'Full Planche': 'fullpl', 'Pull-ups': 'c2b', 'Side Plank progression': 'sideplank',
 };
 
 /* muscles worked (for weekly sets per muscle) */

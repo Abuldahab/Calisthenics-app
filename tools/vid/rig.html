@@ -77,7 +77,7 @@ function solve(P){
   const pel=v(...P.pelvis);
   const neck=pel.clone().addScaledVector(F.up,B.trunk);
   const prot=P.protract||0;
-  const shC=neck.clone().addScaledVector(F.up,-.03).addScaledVector(F.fwd,prot);
+  const shC=neck.clone().addScaledVector(F.up,-.03-(P.dep||0)).addScaledVector(F.fwd,prot);
   const headDir=F.up.clone().multiplyScalar(Math.cos((P.head||0)*D2R)).addScaledVector(F.fwd,Math.sin((P.head||0)*D2R));
   const head=neck.clone().addScaledVector(F.up,B.neck).addScaledVector(headDir,B.headR*1.05);
   if(P.lock>0.001&&!P._locked){
@@ -174,12 +174,13 @@ function drawProps(ex,o,P){
     if(pr.pole){const [x,z,h]=pr.pole;const m=cyl(v(x,0,z),v(x,h,z),.024,METAL);m.userData.nofit=1}
     if(pr.roller){const a=o.L.an.clone().add(o.R.an).multiplyScalar(.5).add(v(...pr.roller));cyl(a.clone().add(v(0,0,-.24)),a.clone().add(v(0,0,.24)),.055,PADT)}
     if(pr.tread){box(v(0,.04,0),v(1.9,.08,.7),PADM,1);for(const s of [1,-1]){const m=cyl(v(.85,.08,s*.36),v(1.0,1.15,s*.36),.02,METAL);m.userData.nofit=1}box(v(1.02,1.18,0),v(.12,.1,.8),PADT,1)}
+    if(pr.band){const h=o.L.hand.clone().add(o.R.hand).multiplyScalar(.5);const f=o.L.an.clone().add(o.R.an).multiplyScalar(.5);cyl(h.clone().add(v(0,0,.08)),f.clone().add(v(0,0,.08)),.012,ACC);cyl(h.clone().add(v(0,0,-.08)),f.clone().add(v(0,0,-.08)),.012,ACC)}
     if(pr.belt){const p=o.pel.clone().add(v(.06,-.42,0));cyl(o.pel.clone().add(v(.02,-.08,0)),p,.005,METAL);const m=new THREE.Mesh(CYL,RUBBER);m.scale.set(.13,.035,.13);m.rotation.x=Math.PI/2;m.position.copy(p);add(m);const rr=new THREE.Mesh(TOR,ACC);rr.scale.set(.12,.12,.3);rr.position.copy(p).add(v(0,0,.02));G.add(rr)}
   }
 }
 /* ---------- timeline ---------- */
 const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
-function lerp(a,b,s){if(typeof a==='number')return a+(b-a)*s;if(Array.isArray(a))return a.map((x,i)=>lerp(x,b[i],s));if(a&&typeof a==='object'){const o={};for(const k in a)o[k]=(b&&k in b)?lerp(a[k],b[k],s):a[k];return o}return a}
+function lerp(a,b,s){if(typeof a==='number')return a+(b-a)*s;if(Array.isArray(a))return a.map((x,i)=>lerp(x,b[i],s));if(a&&typeof a==='object'){const o={};const ks=new Set([...Object.keys(a),...Object.keys(b||{})]);for(const k of ks){const x=a[k],y=b?b[k]:undefined;if(x!==undefined&&y!==undefined)o[k]=lerp(x,y,s);else if(typeof (x??y)==='number')o[k]=lerp(x??0,y??0,s);else o[k]=x??y}return o}return a}
 function poseAt(ex,t){
   const T=ex.seq;const tot=T[T.length-1].t;t=((t%tot)+tot)%tot;
   for(let i=0;i<T.length-1;i++){if(t<=T[i+1].t){const s=(t-T[i].t)/Math.max(1e-6,T[i+1].t-T[i].t);const P=lerp(ex.poses[T[i].p],ex.poses[T[i+1].p],ease(s));return {P,seg:i,s,cue:T[i].cue,hot:T[i].hot||0,phase:T[i].ph}}}
@@ -213,5 +214,5 @@ window.setup=id=>{const ex=EXS[id];document.getElementById('name').textContent=e
 window.draw=t=>{render(EX,t);placeCam(EX,t);renderer.render(scene,camera);return true};
 window.check=(id,n=60)=>{const ex=EXS[id];const tot=ex.seq[ex.seq.length-1].t;const out=[];for(let i=0;i<n;i++){const {P}=poseAt(ex,tot*i/n);out.push(report(solve(P)))}return out};
 window.keyReport=(id)=>{const ex=EXS[id];return Object.fromEntries(Object.entries(ex.poses).map(([k,P])=>[k,report(solve(P))]))};
-Promise.all([import('./exercises.js'),import('./exercises2.js')]).then(ms=>{ms.forEach(m=>m.default(EXS));window.ready=true});
+Promise.all([import('./exercises.js'),import('./exercises2.js'),import('./exercises3.js')]).then(ms=>{ms.forEach(m=>m.default(EXS));window.ready=true});
 </script></body></html>
