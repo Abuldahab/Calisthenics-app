@@ -6,7 +6,15 @@ const WEEK = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'];
 const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const DAYNAME = { sat: 'السبت', sun: 'الحد', mon: 'الاتنين', tue: 'التلات', wed: 'الأربع', thu: 'الخميس', fri: 'الجمعة' };
 const DAYCOL = { sat: '#d6403f', sun: '#3f73d8', mon: '#7c8794', tue: '#e2b62e', wed: '#2fa160', thu: '#4a5363', fri: '#7c8794' };
-const VIDEO = { 'Back Squat': 'squat', 'Bench Press': 'bench', 'Weighted Pull-up': 'wpull', 'Chest-to-Wall Handstand': 'handstand', 'Tuck Planche': 'planche' };
+const VIDEO = {
+  'Back Squat': 'squat', 'Bench Press': 'bench', 'Weighted Pull-up': 'wpull', 'Chest-to-Wall Handstand': 'handstand', 'Tuck Planche': 'planche',
+  'Trap-bar Deadlift': 'trapdl', 'Bulgarian Split Squat': 'bss', 'Lying Leg Curl': 'legcurl', 'Leg Extension': 'legext', 'Standing Calf Raise': 'calf',
+  'Pallof Press': 'pallof', 'Dead Bug': 'deadbug', 'Incline DB Press': 'incdb', 'Chest-supported Row': 'csrow', 'Lat Pulldown': 'pulldown',
+  'Seated DB Shoulder Press': 'sdbpress', 'Lateral Raise': 'latraise', 'Face Pull': 'facepull', 'Hammer Curl': 'hammer', 'Overhead Triceps Extension': 'ohtri',
+  'Weighted Dips': 'dips', 'Explosive Chest-to-bar Pull-ups': 'c2b', 'Muscle-up Technique': 'mutech', 'Tuck Inverted Hang': 'invhang',
+  'German Hang': 'germanhang', 'Skin the Cat': 'germanhang', 'Vertical Flag': 'vflag', 'Tuck L-sit': 'tuckl', 'Pike Push-up': 'pikepu',
+  'Planche Leans': 'pllean', 'Zone 2 Run': 'run', 'Intervals': 'intervals',
+};
 
 /* muscles worked (for weekly sets per muscle) */
 const MUS = {
