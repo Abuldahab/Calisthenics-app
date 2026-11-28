@@ -1,5 +1,5 @@
 /* Tara service worker: app shell cached on install, videos cached the first time they play. */
-const V = 'tara-v3';
+const V = 'tara-v4';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/fig.js', 'js/data.js', 'js/app.js', 'manifest.webmanifest',
   'fonts/cairo-arabic-400-normal.woff2', 'fonts/cairo-arabic-700-normal.woff2', 'fonts/cairo-arabic-900-normal.woff2',
   'fonts/cairo-latin-400-normal.woff2', 'fonts/cairo-latin-700-normal.woff2', 'fonts/cairo-latin-900-normal.woff2',

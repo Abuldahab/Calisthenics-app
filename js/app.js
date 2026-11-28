@@ -281,6 +281,7 @@ function vEx(key) {
   ${alts.length ? `<div class="card"><h3 style="margin-bottom:8px">بدايل</h3><div class="alts">${alts.map(a => `<div class="alt"><div><b class="en">${esc(a[0])}</b><div class="muted" style="font-size:13px">${esc(a[1])}</div></div></div>`).join('')}</div></div>` : ''}
   <div class="card"><h3 style="margin-bottom:8px">أرقامك</h3>${hist.length ? `<table class="t">${isW ? `<tr><td>أتقل وزن</td><td class="n">${fmt(r.heavy)} كجم</td></tr><tr><td>الوزن الأقصى المتوقع (1RM)</td><td class="n">${fmt(r.e1)} كجم</td></tr><tr><td>أحسن مجموعة (وزن × عدات)</td><td class="n">${fmt(r.setVol)} كجم</td></tr><tr><td>أحسن حجم في تمرينة</td><td class="n">${fmt(r.sessVol)} كجم</td></tr>` : `<tr><td>${unit === 'ث' ? 'أطول ثبات' : 'أكتر عدات في مجموعة'}</td><td class="n">${r.reps} ${unit}</td></tr>`}</table>` : '<p class="muted">لسه مسجلتش التمرين ده.</p>'}</div>
   ${pts.length > 1 ? `<div class="card chart"><h3 style="margin-bottom:6px">${isW ? 'الوزن الأقصى المتوقع' : 'أحسن مجموعة'}</h3>${chart(pts)}</div>` : ''}
+  ${isW ? repTable(key) : ''}
   ${hist.length ? `<div class="card"><h3 style="margin-bottom:6px">التاريخ</h3><table class="t">${hist.slice().reverse().map(({ log, x }) => `<tr><td>${fmtDate(log.start)}</td><td class="n en">${x.sets.map(s => (s.type !== 'N' ? s.type + ' ' : '') + (s.w ? s.w + '×' : '') + s.r).join(' / ')}</td></tr>`).join('')}</table></div>` : ''}
   <div class="links"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(I.en + ' form')}" target="_blank" rel="noopener">فيديو حقيقي على يوتيوب</a></div>
   </div>`;
@@ -328,6 +329,7 @@ function vProgress() {
   const pts = sel ? setsFor(sel).map(({ log, x }) => { const ss = x.sets.filter(s => s.type !== 'W'); return { d: log.start, y: I.w ? Math.max(0, ...ss.map(s => +s.r <= 12 ? e1(+s.w || 0, +s.r || 0, 0) : 0)) : Math.max(0, ...ss.map(s => +s.r || 0)) }; }) : [];
   const bw = ST.body.slice(-8);
   return `<h1>التقدم</h1>
+  ${heatmap()}
   <h2>مجموعات كل عضلة الأسبوع ده</h2><div class="card">${bars || '<p class="muted">سجّل تمرينة وهتظهر هنا. الهدف حوالي 10 مجموعات لكل عضلة في الأسبوع.</p>'}</div>
   <h2>تمرين معين</h2>${ks.length ? `<select id="pk" aria-label="اختار تمرين" onchange="window._pk=this.value;render()">${ks.map(k => `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(keys[k])}</option>`).join('')}</select>${pts.length > 1 ? `<div class="card chart" style="margin-top:10px">${chart(pts)}<p class="muted" style="font-size:13px">${I.w ? 'الوزن الأقصى المتوقع لكل تمرينة' : 'أحسن مجموعة في كل تمرينة'}</p></div>` : '<p class="muted" style="margin-top:8px">محتاج تمرينتين على الأقل عشان يظهر الرسم.</p>'}<button class="key ghost block" style="margin-top:10px" onclick="go('ex-${encodeURIComponent(sel)}')">كل أرقام التمرين</button>` : '<div class="card muted">لسه مفيش أرقام.</div>'}
   <h2>وزنك</h2><div class="card"><div class="row"><input class="field num" id="bw" inputmode="decimal" placeholder="الوزن بالكيلو" aria-label="وزنك بالكيلو"><button class="key go" onclick="addBW()">سجّل</button></div>${bw.length ? `<table class="t" style="margin-top:10px">${bw.slice().reverse().map(b => `<tr><td>${fmtDate(b.t)}</td><td class="n">${b.kg} كجم</td></tr>`).join('')}</table>` : ''}${ST.body.length > 1 ? chart(ST.body.map(b => ({ d: b.t, y: b.kg }))) : ''}</div>
@@ -341,7 +343,7 @@ function vSettings() {
   <label class="row"><input type="checkbox" ${s.sound ? 'checked' : ''} onchange="ST.settings.sound=this.checked;save()" style="width:22px;height:22px"><span>صوت لما الراحة تخلص</span></label>
   <label class="row"><input type="checkbox" ${s.vib ? 'checked' : ''} onchange="ST.settings.vib=this.checked;save()" style="width:22px;height:22px"><span>اهتزاز (أندرويد)</span></label></div>
   <div class="card stack"><h3>نسخة احتياطية</h3><p class="muted" style="font-size:14px">الداتا محفوظة على الموبايل ده بس. صدّر نسخة كل كام أسبوع، أو قبل ما تغيّر الموبايل.</p>
-  <button class="key block" onclick="exportData()">صدّر كل الداتا</button><label class="key ghost block" for="imp">استورد نسخة</label><input id="imp" type="file" accept="application/json,.json" hidden onchange="importData(this.files[0])"></div>
+  <button class="key block" onclick="exportData()">صدّر كل الداتا</button><button class="key ghost block" onclick="exportCSV()">صدّر المجموعات CSV</button><label class="key ghost block" for="imp">استورد نسخة</label><input id="imp" type="file" accept="application/json,.json" hidden onchange="importData(this.files[0])"></div>
   <div class="card stack"><h3>ابدأ من الأول</h3><button class="key ghost block" onclick="resetAll()">امسح كل الداتا</button></div>
   <p class="muted" style="font-size:13px">Tara · برنامج يوسف. الحركات توضيح، والتفاصيل في لينك الفيديو الحقيقي.</p></div>`;
 }
@@ -419,9 +421,10 @@ function exMenu(xi) {
   const x = ST.session.items[xi], I = itemI(x);
   const alts = ((I.kind === 'ladder' && I.lad === 'hf') ? ALT['Human Flag'] : ALT[I.en]) || [];
   sheet(`<h3 style="margin-bottom:10px" class="en">${esc(I.en)}</h3>${alts.length ? '<p class="muted" style="margin-bottom:8px">بدّل بـ:</p>' + alts.map((a, i) => `<button class="opt" data-act="swap:${i}"><span class="en">${esc(a[0])}</span><small>${esc(a[1])}</small></button>`).join('') : ''}
-  <button class="opt" data-act="warm">ضيف مجموعتين تسخين</button><button class="opt" data-act="view">شوف الشرح والأرقام</button><button class="opt" data-act="del">شيل التمرين من التمرينة دي</button>`, act => {
+  <button class="opt" data-act="warm">ضيف مجموعتين تسخين</button>${BARBELL[I.en] ? '<button class="opt" data-act="plates">حاسبة الأطباق</button>' : ''}<button class="opt" data-act="view">شوف الشرح والأرقام</button><button class="opt" data-act="del">شيل التمرين من التمرينة دي</button>`, act => {
     if (act.startsWith('swap:')) { const a = alts[+act.split(':')[1]]; x.swap = a[0]; x.key = a[0]; x.hint = { txt: `اتبدل بـ ${a[0]}. سجّل الوزن والعدات زي العادي.`, ok: true }; x.sets.forEach(s => { s.sw = ''; }); save(true); render(); }
     if (act === 'warm') { const w = +(x.sets[0].sw || 0); x.sets.unshift({ type: 'W', w: '', r: '', rir: '', done: false, sw: w ? rnd(w * .5) : '' }, { type: 'W', w: '', r: '', rir: '', done: false, sw: w ? rnd(w * .7) : '' }); save(); render(); }
+    if (act === 'plates') { const w = parseFloat(String((x.sets.find(q => q.type !== 'W' && (q.w || q.sw)) || {}).w || (x.sets.find(q => q.type !== 'W') || {}).sw || '').replace(',', '.')) || 0; setTimeout(() => plateSheet(w, BARBELL[I.en]), 50); }
     if (act === 'view') go('ex-' + encodeURIComponent(I.key));
     if (act === 'del') { ST.session.items.splice(xi, 1); save(); render(); }
   });
@@ -517,3 +520,36 @@ setInterval(() => { if (!ST.session) return; document.querySelectorAll('[data-cl
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ST.session && ST.session.restEnd) showRest(); });
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
 render();
+
+/* ---------- extras: CSV export, rep records, plate calculator, consistency heatmap ---------- */
+function exportCSV() {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = [['date', 'workout', 'exercise', 'set', 'type', 'weight_kg', 'reps_or_seconds', 'rir']];
+  for (const l of ST.logs) for (const x of l.items) x.sets.forEach((st, i) => rows.push([new Date(l.start).toISOString(), (DAYS[l.day] && DAYS[l.day].title) || l.day, x.label || x.key, i + 1, st.type, st.w, st.r, st.rir]));
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tara-sets-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('اتصدّر ملف CSV');
+}
+function repTable(key) {
+  const best = {};
+  for (const { x } of setsFor(key)) for (const s of x.sets) { if (s.type === 'W') continue; const w = +s.w || 0, n = Math.round(+s.r || 0); if (!w || n < 1 || n > 15) continue; if (!best[n] || w > best[n]) best[n] = w; }
+  const ks = Object.keys(best).map(Number).sort((a, b) => a - b); if (!ks.length) return '';
+  return `<div class="card"><h3 style="margin-bottom:6px">أحسن وزن لكل عدد عدات</h3><table class="t">${ks.map(n => `<tr><td>${n} ${n === 1 ? 'عدة' : 'عدات'}</td><td class="n">${fmt(best[n])} كجم</td></tr>`).join('')}</table></div>`;
+}
+const BARBELL = { 'Back Squat': 20, 'Bench Press': 20, 'Trap-bar Deadlift': 25, 'Romanian Deadlift': 20, 'Incline Barbell Press': 20, 'Front Squat (light)': 20 };
+function plateSheet(target, bar = 20) {
+  const plates = [25, 20, 15, 10, 5, 2.5, 1.25];
+  const calc = t => { if (!(t >= bar)) return null; let side = (t - bar) / 2; const out = []; for (const p of plates) { const n = Math.floor(side / p + 1e-9); if (n) { out.push([p, n]); side -= n * p; } } return { out, left: Math.round(side * 2 * 100) / 100 }; };
+  const r = calc(target);
+  const body = !target ? '<p class="muted">اكتب الوزن في أول مجموعة وافتح الحاسبة تاني.</p>' : !r ? `<p class="muted">${fmt(target)} كجم أقل من البار (${bar} كجم).</p>` : `<p style="margin-bottom:8px">الوزن <b class="num">${fmt(target)}</b> كجم، بار ${bar} كجم. على كل جنب:</p>${r.out.length ? r.out.map(([p, n]) => `<div class="card row" style="justify-content:space-between"><b class="num">${p} كجم</b><b class="num">× ${n}</b></div>`).join('') : '<p class="muted">البار فاضي.</p>'}${r.left ? `<p class="muted" style="margin-top:8px">فاضل ${fmt(r.left)} كجم مش هتتغطى بالأطباق دي.</p>` : ''}`;
+  sheet(`<h3 style="margin-bottom:10px">حاسبة الأطباق</h3>${body}<p class="muted" style="margin:10px 0 6px">وزن البار:</p><div class="row" style="gap:8px">${[15, 20, 25].map(b => `<button class="key sm ${b === bar ? '' : 'ghost'}" data-act="bar:${b}">${b} كجم</button>`).join('')}</div><button class="opt" data-act="x" style="margin-top:10px">تمام</button>`, a => { if (a.startsWith('bar:')) setTimeout(() => plateSheet(target, +a.slice(4)), 50); });
+}
+function heatmap() {
+  const day = 864e5, ws = weekStart(), W = 12; const cnt = {};
+  for (const l of ST.logs) { const d = new Date(l.start); d.setHours(0, 0, 0, 0); cnt[d.getTime()] = (cnt[d.getTime()] || 0) + 1; }
+  let cells = '', weeks = [];
+  for (let w = W - 1; w >= 0; w--) { const w0 = new Date(ws); const st = new Date(w0.getFullYear(), w0.getMonth(), w0.getDate() - w * 7).getTime(); let n = 0; let col = ''; for (let i = 0; i < 7; i++) { const b0 = new Date(st); const t = new Date(b0.getFullYear(), b0.getMonth(), b0.getDate() + i); const c = cnt[t.getTime()] || 0; n += c; const fut = t.getTime() > Date.now(); col += `<i style="display:block;width:100%;aspect-ratio:1;border-radius:4px;background:${fut ? 'transparent' : c ? 'var(--ok)' : '#2b3442'}"></i>`; } weeks.push(n); cells += `<div style="display:grid;gap:3px;flex:1">${col}</div>`; }
+  let streak = 0; for (let i = weeks.length - 1; i >= 0; i--) { if (weeks[i] > 0) streak++; else if (i !== weeks.length - 1) break; }
+  const tot = weeks.reduce((a, b) => a + b, 0);
+  return `<h2>الانتظام (آخر ${W} أسبوع)</h2><div class="card"><div style="display:flex;gap:3px" aria-label="خريطة الانتظام">${cells}</div><p class="muted" style="font-size:13px;margin-top:8px">${tot} تمرينة، متوسط ${(tot / W).toFixed(1)} في الأسبوع، ${streak} أسبوع ورا بعض فيهم تمرين.</p></div>`;
+}
