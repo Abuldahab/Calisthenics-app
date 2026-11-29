@@ -270,3 +270,10 @@ label.lab{font-size:13px;color:var(--dust);font-weight:700;display:block;margin-
 .p3d-btn:active{transform:translateY(2px)}
 .p3d-spd{color:var(--ember)}
 .p3d-scrub{flex:1;accent-color:var(--ember);height:28px}
+
+/* ---------- muscle map ---------- */
+.bm-wrap{display:flex;justify-content:center}
+.bodymap{width:min(78%,300px);height:auto;display:block}
+.bodymap [data-m]{stroke:#0f1319;stroke-width:1.2;transition:filter .2s}
+.bodymap g:hover [data-m]{filter:brightness(1.25)}
+.mhot [data-m]{filter:drop-shadow(0 0 4px rgba(255,122,69,.9))}

@@ -378,6 +378,7 @@ function vProgress() {
   const pts = sel ? setsFor(sel).map(({ log, x }) => { const ss = x.sets.filter(s => s.type !== 'W'); return { d: log.start, y: I.w ? Math.max(0, ...ss.map(s => +s.r <= 12 ? e1(+s.w || 0, +s.r || 0, 0) : 0)) : Math.max(0, ...ss.map(s => +s.r || 0)) }; }) : [];
   const bw = ST.body.slice(-8);
   return `<h1>التقدم</h1>
+  ${bodyMapCard()}
   ${heatmap()}
   <h2>مجموعات كل عضلة الأسبوع ده</h2><div class="card">${bars || '<p class="muted">سجّل تمرينة وهتظهر هنا. الهدف حوالي 10 مجموعات لكل عضلة في الأسبوع.</p>'}</div>
   <h2>تمرين معين</h2>${ks.length ? `<select id="pk" aria-label="اختار تمرين" onchange="window._pk=this.value;render()">${ks.map(k => `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(keys[k])}</option>`).join('')}</select>${pts.length > 1 ? `<div class="card chart" style="margin-top:10px">${chart(pts)}<p class="muted" style="font-size:13px">${I.w ? 'الوزن الأقصى المتوقع لكل تمرينة' : 'أحسن مجموعة في كل تمرينة'}</p></div>` : '<p class="muted" style="margin-top:8px">محتاج تمرينتين على الأقل عشان يظهر الرسم.</p>'}<button class="key ghost block" style="margin-top:10px" onclick="go('ex-${encodeURIComponent(sel)}')">كل أرقام التمرين</button>` : '<div class="card muted">لسه مفيش أرقام.</div>'}
