@@ -95,6 +95,8 @@ const restSec = s => { if (!s || s === '—') return 0; const n = (String(s).mat
 const e1 = (w, r, rir) => w * (1 + (r + (rir || 0)) / 30);
 const loadFor = (E, r, rir) => E / (1 + (r + (rir || 0)) / 30);
 const rnd = (x, s = 2.5) => Math.round(x / s) * s;
+/* lifters under-predict reps left by ~1, more when far from failure (Halperin 2022): a reported RIR of 3+ is read as one more */
+const rirAdj = (r, def) => { const v = r === '' || r == null ? def : +r; return v >= 3 ? v + 1 : v; };
 const fmt = n => (Math.round(n * 100) / 100).toString();
 const rr = (lo, hi) => lo === hi ? String(hi) : `${lo}-${hi}`;
 const isBW = en => /Pull-up|Dips|Muscle-up|Chin-up/.test(en || '');
@@ -187,7 +189,7 @@ function suggestToday(I) {
   const sets = last.x.sets.filter(s => s.type !== 'W');
   if (I.w) {
     const bw = isBW(I.en) ? bodyKg() : 0;
-    let best = 0; for (const s of sets) { const w = +s.w, n = +s.r; if ((w || bw) && n) best = Math.max(best, e1(w + bw, n, s.rir === '' || s.rir == null ? rirT : +s.rir)); }
+    let best = 0; for (const s of sets) { const w = +s.w, n = +s.r; if ((w || bw) && n) best = Math.max(best, e1(w + bw, n, rirAdj(s.rir, rirT))); }
     if (!best) return null;
     const step = bw ? 1.25 : 2.5;
     const w = Math.max(0, rnd(loadFor(best, hi, rirT) - bw, step));
@@ -201,6 +203,8 @@ function suggestToday(I) {
     const hitsPrev = prev && prev.sets.filter(s => s.type !== 'W').length >= I.n && prev.sets.every(s => s.type === 'W' || +s.r >= hi);
     if (hitsLast && hitsPrev) return { ok: true, advance: I.lad, txt: 'وصلت للهدف مرتين ورا بعض. جاهز تطلع الدرجة الجاية.' };
     if (hitsLast) return { ok: true, txt: 'وصلت للهدف المرة اللي فاتت. لو وصلته النهارده تطلع درجة.' };
+    if (reps.length && isTime(I.u)) { const best = Math.max(...reps); return { txt: `آخر مرة أحسن ثبات ${best} ث. حاول توصل ${Math.min(hi, best + 3)} ث النهارده (2-3 ثواني زيادة كل تمرينة).` }; }
+    if (reps.length) { const best = Math.max(...reps); return { txt: `آخر مرة أحسن مجموعة ${best}. حاول تزوّد عدة واحدة في أول مجموعة.` }; }
     return null;
   }
   if (reps.length && Math.min(...reps) >= hi + 2) return { txt: `المجموعات بقت سهلة (${Math.min(...reps)}+). زوّد 1.25-2.5 كجم أو صعّب التمرين.` };
@@ -211,7 +215,7 @@ function afterSet(I, s) {
   if (!n) return null;
   const bw = isBW(I.en) ? bodyKg() : 0;
   if (I.w && (+s.w || bw)) {
-    const rir = s.rir === '' || s.rir == null ? rirT : +s.rir;
+    const rir = rirAdj(s.rir, rirT);
     const step = bw ? 1.25 : 2.5;
     const nx = Math.max(0, rnd(loadFor(e1((+s.w || 0) + bw, n, rir), hi, rirT) - bw, step));
     if (n >= hi + 2 || rir >= rirT + 2) return { w: nx, txt: `سهلة عليك. المجموعة الجاية: ${fmt(nx)} كجم × ${hi}.` };
@@ -287,6 +291,18 @@ function coachNotes() {
   const mains = []; for (const k of ORDER) for (const it of DAYS[k].items) if (it.main) mains.push(it.en);
   let dropping = 0;
   for (const m of mains) { const h = setsFor(m).slice(-3).map(({ x }) => Math.max(0, ...x.sets.filter(s => s.type !== 'W').map(s => e1(+s.w || 0, +s.r || 0, 0)))); if (h.length === 3 && h[2] < h[1] && h[1] < h[0]) dropping++; }
+  /* stall: a weighted lift whose estimated max hasn't gone up in its last 3 sessions */
+  const seenSlots = new Set();
+  for (const k of ORDER) for (const it of DAYS[k].items) if (!it.kind && it.w) { const I = info(it); if (seenSlots.has(I.key)) continue; seenSlots.add(I.key);
+    const h = setsFor(I.key).slice(-4).map(({ x }) => Math.max(0, ...x.sets.filter(s => s.type !== 'W').map(s => e1(+s.w || 0, +s.r || 0, 0))));
+    if (h.length === 4 && Math.max(h[1], h[2], h[3]) <= h[0] + 0.01) out.push(`<div class="banner ember"><span>⏸️</span><div><b class="en">${esc(I.en)}</b> واقف من 3 تمرينات. جرّب أسبوعين بعدات أكتر (6-8) بوزن أخف، أو بدّله ببديل من قايمة التمرين، وبعدين ارجعله.</div></div>`); }
+  /* weekly volume: from Tuesday on, flag muscles far under ~10 sets; warn above ~22 */
+  if (typeof muscleStats === 'function' && ST.logs.length) {
+    const ms = muscleStats(); const dayIdx = (new Date().getDay() + 1) % 7;
+    if (dayIdx >= 3) { const low = Object.entries(ms).filter(([, v]) => v.week < 4).sort((a, b) => a[1].week - b[1].week).slice(0, 2);
+      if (low.length) out.push(`<div class="banner"><span>📉</span><div>الأسبوع ده لسه قليل على: ${low.map(([id, v]) => `<a href="#progress" onclick="setTimeout(()=>muscleSheet('${id}'),300)">${MUSCLES[id]}</a> (${fmt(v.week)})`).join('، ')}. الهدف حوالي 10 مجموعات للعضلة في الأسبوع.</div></div>`); }
+    const high = Object.entries(ms).filter(([, v]) => v.week > 22);
+    if (high.length) out.push(`<div class="banner ember"><span>⚠️</span><div>${high.map(([id]) => MUSCLES[id]).join('، ')} عدّت 22 مجموعة الأسبوع ده. زيادة كده مش بتضيف كتير وبتأخر الاستشفا.</div></div>`); }
   if (dropping >= 2) out.push('<div class="banner ember"><span>🔻</span><div>أرقامك في الأساسيين بتنزل تمرينتين ورا بعض. الكوتش بيقترح أسبوع تخفيف: نص المجموعات بنفس الأوزان.</div></div>');
   return out.length ? '<div class="stack" style="margin-top:12px">' + out.join('') + '</div>' : '';
 }
@@ -319,6 +335,7 @@ function vEx(key) {
   ${I.eq && missingGear(I.eq).length ? `<div class="banner ember"><span>🏗️</span><div>التمرين ده محتاج ${esc(missingGear(I.eq).join('، '))}، ومش متعلّم إنها موجودة عندك.</div></div>` : ''}
   ${I.day && I.kind === 'ex' ? `<button class="key ghost block" onclick="swapSlot('${esc(I.orig || I.en)}')">🔁 بدّل التمرين ده في البرنامج</button>` : ''}
   <div class="kv"><div><small>المجموعات</small><b class="num">${I.n}</b></div><div><small>الهدف</small><b class="num">${esc(I.tg)} ${esc(I.u)}</b></div><div><small>الراحة</small><b>${esc(I.rest || '—')}</b></div></div>
+  ${I.kind === 'ladder' && isTime(I.u) ? `<div class="banner"><span>📐</span><div>الثبات بيقوّي أكتر قريب من الزاوية اللي بتثبت فيها، فكمّله بتمرين بحركة كاملة لنفس العضلة. زوّد 2-3 ثواني كل تمرينة لحد الهدف.</div></div>` : ''}
   ${I.rir ? `<div class="banner"><span>🎚️</span><div><b>RIR ${I.rir}:</b> وقّف وفاضلك ${I.rir} عدة تقريبًا كنت تقدر تعملها.</div></div>` : ''}
   ${I.muscles.length ? `<div class="row" style="flex-wrap:wrap;gap:6px">${I.muscles.map(m => `<span class="chip day">${m}</span>`).join('')}</div>` : ''}
   ${I.how && I.how.length ? `<div class="card"><h3 style="margin-bottom:8px">إزاي تعمله</h3><ol class="how">${I.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol></div>` : ''}
