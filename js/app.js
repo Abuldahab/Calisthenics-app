@@ -69,7 +69,7 @@ const ALT = {
 
 /* ---------- state ---------- */
 const KEY = 'tara-v1';
-const blank = () => ({ v: 1, lad: { fl: 3, bl: 0, hf: 1, mu: 0, hs: 4, ls: 2, hspu: 0, pl: 0, sd: 0, lmu: 0 }, session: null, logs: [], start: null, body: [], settings: { rest: 120, sound: true, vib: true }, swaps: {}, gear: { ...GEAR_DEFAULT } });
+const blank = () => ({ v: 1, lad: { fl: 3, bl: 0, hf: 1, mu: 0, hs: 4, ls: 2, hspu: 0, pl: 0, sd: 0, lmu: 0 }, session: null, logs: [], start: null, body: [], settings: { rest: 120, sound: true, vib: true }, swaps: {}, gear: { ...GEAR_DEFAULT }, events: [], game: null });
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v) { const b = blank(); s.lad = Object.assign(b.lad, s.lad); s.settings = Object.assign(b.settings, s.settings); s.gear = Object.assign(b.gear, s.gear); s.swaps = s.swaps || {}; return Object.assign(b, s); } } catch (e) { } return blank(); }
 let ST = load();
 let saveT = null;
@@ -257,10 +257,12 @@ function vHome() {
   else if (!D) hero = `<div class="today" style="--day:${DAYCOL.thu}"><div class="row"><div class="plate"></div><div class="grow"><h1>النهارده راحة</h1><p class="muted">امشي 8-10 آلاف خطوة، ونام 7-9 ساعات.</p></div></div><div class="meta"><span class="chip">بكرة: ${DAYNAME.fri} · ${DAYS.fri.title}</span></div><button class="key ghost block" onclick="go('program')">اختار تمرينة تانية</button></div>`;
   else { const items = D.items.filter(i => i.kind !== 'warm'); hero = `<div class="today"><div class="row"><div class="plate big"></div><div class="grow"><p class="muted">النهارده ${DAYNAME[k]}</p><h1>${D.title}</h1></div></div><div class="fig" data-fig="${D.fig}"></div><div class="meta"><span class="chip day">${D.tag}</span><span class="chip">${D.cardio ? (D.dur || D.items[0].tg + ' ' + D.items[0].u) : items.length + ' تمارين'}</span>${items.filter(i => i.kind === 'ladder').map(i => `<span class="chip ember en">${LAD[i.lad].name}</span>`).join('')}</div><div class="row"><button class="key go grow" onclick="startSession('${k}')">ابدأ التمرينة</button><button class="key ghost" onclick="go('day-${k}')">شوف التمارين</button></div></div>`; }
   const coach = coachNotes();
-  return `${hero}
+  const G = computeGame();
+  return `${playerCard(G, true)}<div style="height:12px"></div>${hero}
   <div class="week">${strip}</div>
   <div class="banner" style="margin-top:12px"><span>📅</span><div>${wk.txt}</div></div>
   ${coach}
+  ${questCard()}
   <h2>الأسبوع ده</h2>
   <div class="stats"><div class="stat"><b class="num">${thisWeek.length}</b><span>تمرينة</span></div><div class="stat"><b class="num">${sets}</b><span>مجموعة شغل</span></div><div class="stat"><b class="num">${streak}</b><span>أسابيع ورا بعض</span></div></div>
   <h2>آخر تمرينات</h2>
@@ -544,9 +546,10 @@ function showRest() {
 }
 
 /* ---------- ladders ---------- */
-function advance(lad) { ST.lad[lad] = Math.min(ST.lad[lad] + 1, LAD[lad].steps.length); openStep = { lad, i: Math.min(ST.lad[lad], LAD[lad].steps.length - 1) }; save(true); vib([15, 30, 15]); toast('⬆️ طلعت درجة في ' + LAD[lad].name); render(); }
-function backStep(lad) { ST.lad[lad] = Math.max(ST.lad[lad] - 1, 0); openStep = { lad, i: ST.lad[lad] }; save(true); render(); }
-function setStep(lad, i) { ST.lad[lad] = i; openStep = { lad, i }; save(true); render(); }
+function advance(lad) { const before = ST.lad[lad] || 0; ST.lad[lad] = Math.min(before + 1, LAD[lad].steps.length); if (ST.lad[lad] > before) (ST.events = ST.events || []).push({ t: Date.now(), type: 'advance', lad, i: ST.lad[lad] }); openStep = { lad, i: Math.min(ST.lad[lad], LAD[lad].steps.length - 1) }; save(true); vib([15, 30, 15]); toast('⬆️ طلعت درجة في ' + LAD[lad].name); render(); }
+const dropEvents = (lad, keepUpTo) => { ST.events = (ST.events || []).filter(e => !(e.type === 'advance' && e.lad === lad && e.i > keepUpTo)); };
+function backStep(lad) { ST.lad[lad] = Math.max(ST.lad[lad] - 1, 0); dropEvents(lad, ST.lad[lad]); openStep = { lad, i: ST.lad[lad] }; save(true); render(); }
+function setStep(lad, i) { ST.lad[lad] = i; dropEvents(lad, i); openStep = { lad, i }; save(true); render(); }
 function toggleStep(lad, i) { openStep = { lad, i: openStep && openStep.i === i ? -1 : i }; render(); }
 
 /* ---------- body weight, backup ---------- */
@@ -573,7 +576,7 @@ function chart(pts) {
 /* ---------- router ---------- */
 function tabs(cur) {
   const live = !!ST.session;
-  const t = [['home', live ? 'التمرينة' : 'النهارده', ICON.today], ['program', 'البرنامج', ICON.prog], ['skills', 'المهارات', ICON.skill], ['progress', 'التقدم', ICON.chart], ['settings', 'الإعدادات', ICON.gear]];
+  const t = [['home', live ? 'التمرينة' : 'النهارده', ICON.today], ['program', 'البرنامج', ICON.prog], ['journey', 'الرحلة', ICON.skill], ['progress', 'التقدم', ICON.chart], ['settings', 'الإعدادات', ICON.gear]];
   return `<nav aria-label="القايمة">${t.map(([h, l, i]) => `<button class="tab ${cur === h ? 'on' : ''} ${h === 'home' && live ? 'live' : ''}" onclick="go('${live && h === 'home' ? 'live' : h}')" aria-current="${cur === h}">${i}<span>${l}</span></button>`).join('')}</nav>`;
 }
 function mountMedia(root) { if (typeof mountFigs === 'function') mountFigs(root); root.querySelectorAll('video').forEach(v => { v.muted = true; const p = v.play && v.play(); if (p && p.catch) p.catch(() => { }); }); }
@@ -585,14 +588,17 @@ function render() {
   else if (h === 'program') { html = vProgram(); cur = 'program'; }
   else if (h.startsWith('day-') && DAYS[h.slice(4)]) { html = vDay(h.slice(4)); cur = 'program'; }
   else if (h.startsWith('ex-')) { html = vEx(h.slice(3)); cur = 'program'; }
-  else if (h === 'skills') { html = vSkills(); cur = 'skills'; }
-  else if (h.startsWith('skill-') && LAD[h.slice(6)]) { html = vSkill(h.slice(6)); cur = 'skills'; }
+  else if (h === 'skills') { html = vSkills(); cur = 'journey'; }
+  else if (h === 'journey') { html = vJourney(); cur = 'journey'; }
+  else if (h === 'rank') { html = vRank(); cur = 'progress'; }
+  else if (h.startsWith('skill-') && LAD[h.slice(6)]) { html = vSkill(h.slice(6)); cur = 'journey'; }
   else if (h === 'history') { html = vHistory(); cur = 'progress'; }
   else if (h.startsWith('log-')) { html = vLog(h.slice(4)); cur = 'progress'; }
   else if (h === 'progress') { html = vProgress(); cur = 'progress'; }
   else if (h === 'settings') { html = vSettings(); cur = 'settings'; }
   else html = vHome();
   setH(app, html); setH($('#tabs'), tabs(cur)); mountMedia(app);
+  if (typeof checkCelebrations === 'function') setTimeout(checkCelebrations, 300);
   if (ST.session && ST.session.restEnd && ST.session.restEnd > Date.now() - 8000) showRest();
 }
 let prevH = location.hash;
