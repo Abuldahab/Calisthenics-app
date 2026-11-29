@@ -24,6 +24,18 @@ const VIDEO = {
   'One-leg L-sit': 'oneleglsit', 'L-sit': 'lsit', 'Elevated Pike Push-up': 'elevpikepu', 'Wall HSPU Negatives': 'wallhspuneg', 'Wall HSPU': 'wallhspu',
   'Wall HSPU Volume': 'wallhspuvol', 'Pseudo Planche Push-ups': 'pseudopu', 'Frog Stand': 'frog', 'Advanced Tuck Planche': 'advtuckpl',
   'Straddle Planche': 'straddlepl', 'Full Planche': 'fullpl', 'Pull-ups': 'c2b', 'Side Plank progression': 'sideplank',
+  'DB Bench Press': 'dbbench', 'Incline Barbell Press': 'inclinebb', 'Weighted Push-ups': 'wpushups', 'Push-ups': 'pushups', 'Cable Fly': 'cablefly',
+  'Low-to-High Cable Fly': 'lowhighfly', 'Ring Dips': 'ringdips', 'Band-assisted Pull-ups': 'bandpullups', 'Archer Pull-up': 'archer', 'Typewriter Pull-ups': 'typewriter',
+  'Straight-arm Pulldown': 'sapulldown', 'Seated Cable Row': 'cablerow', 'One-arm DB Row': 'dbrow', 'Inverted Row': 'invrow', 'Rear-delt Fly': 'reardelt',
+  'Band Pull-aparts': 'pullaparts', 'Arnold Press': 'arnold', 'Pike Push-ups': 'pikepushups', 'Cable Lateral Raise': 'cablelat', 'DB Curl': 'dbcurl',
+  'Rope Cable Curl': 'ropecurl', 'Rope Pushdown': 'pushdown', 'Close-grip Push-ups': 'cgpushups', 'Hanging Leg Raises': 'hlr', 'Lying Leg Raises': 'lyinglr',
+  'Captain Chair Knee Raises': 'captain', 'Band Pallof Press': 'bandpallof', 'Side Plank Leg Raise': 'splegraise', 'Copenhagen Plank': 'copenhagen',
+  'Weighted Side Plank': 'wsideplank', 'Suitcase Carry': 'carry', 'Cable Woodchop': 'woodchop', 'Ab Wheel Rollout': 'abwheel', 'Hanging Windshield Wipers': 'wipers',
+  'Dragon Flag Negatives': 'dragonneg', 'Goblet Squat': 'goblet', 'Leg Press': 'legpress', 'Hack Squat': 'hack', 'Front Squat (light)': 'frontsq', 'Walking Lunges': 'lunges',
+  'Single-leg Leg Press': 'sllegpress', 'Sissy Squat': 'sissy', 'Romanian Deadlift': 'rdl', 'Hip Thrust': 'hipthrust', '45° Back Extension': 'backext',
+  'Seated Leg Curl': 'seatedcurl', 'Nordic Curl Negative': 'nordic', 'Seated Calf Raise': 'seatedcalf', 'Leg Press Calf Raise': 'lpcalf', 'Bike Zone 2': 'bike',
+  'Incline Walk': 'walk', 'Bike Intervals': 'bikeint', 'Rower Intervals': 'rower', 'Low-bar MU Technique (Smith)': 'lowmutech', 'Smith Straight-bar Dips': 'smithdips',
+  'Low-bar MU Negatives': 'lowmuneg', 'Jumping Low-bar Muscle-up': 'jumpmu', 'Rack-upright Flag': 'rackflag',
 };
 
 /* muscles worked (for weekly sets per muscle) */
@@ -233,7 +245,7 @@ function beep() { if (!ST.settings.sound) return; try { AC = AC || new (window.A
 /* ---------- media ---------- */
 function stage(I, big) {
   const v = VIDEO[I.en];
-  if (v) return `<div class="stage"><video src="videos/v_${v}.mp4" autoplay muted loop playsinline preload="${big ? 'auto' : 'metadata'}" aria-label="${esc(I.en)}"></video></div>`;
+  if (v) return `<div class="stage" ${big ? `data-p3d="${v}"` : ''}><video src="videos/v_${v}.mp4" autoplay muted loop playsinline preload="${big ? 'auto' : 'metadata'}" aria-label="${esc(I.en)}"></video></div>`;
   return `<div class="stage fig" data-fig="${I.fig}"></div>`;
 }
 function thumb(I) { const v = VIDEO[I.en]; return v ? `<div class="thumb"><video src="videos/v_${v}.mp4#t=1.2" muted playsinline preload="metadata"></video></div>` : `<div class="thumb" data-fig="${I.fig || ''}" data-still="1"></div>`; }
@@ -579,7 +591,9 @@ function tabs(cur) {
   const t = [['home', live ? 'التمرينة' : 'النهارده', ICON.today], ['program', 'البرنامج', ICON.prog], ['journey', 'الرحلة', ICON.skill], ['progress', 'التقدم', ICON.chart], ['settings', 'الإعدادات', ICON.gear]];
   return `<nav aria-label="القايمة">${t.map(([h, l, i]) => `<button class="tab ${cur === h ? 'on' : ''} ${h === 'home' && live ? 'live' : ''}" onclick="go('${live && h === 'home' ? 'live' : h}')" aria-current="${cur === h}">${i}<span>${l}</span></button>`).join('')}</nav>`;
 }
-function mountMedia(root) { if (typeof mountFigs === 'function') mountFigs(root); root.querySelectorAll('video').forEach(v => { v.muted = true; const p = v.play && v.play(); if (p && p.catch) p.catch(() => { }); }); }
+function mount3d(root) { const el = root.querySelector('[data-p3d]'); if (!el || !window.P3D || !P3D.has(el.dataset.p3d)) return; P3D.mount(el, el.dataset.p3d); }
+addEventListener('p3d-ready', () => mount3d(document.getElementById('app')));
+function mountMedia(root) { if (typeof mountFigs === 'function') mountFigs(root); mount3d(root); root.querySelectorAll('video').forEach(v => { v.muted = true; const p = v.play && v.play(); if (p && p.catch) p.catch(() => { }); }); }
 function render() {
   const h = decodeURIComponent((location.hash || '#home').slice(1));
   const app = $('#app'); let html, cur = 'home';
@@ -597,6 +611,7 @@ function render() {
   else if (h === 'progress') { html = vProgress(); cur = 'progress'; }
   else if (h === 'settings') { html = vSettings(); cur = 'settings'; }
   else html = vHome();
+  if (window.P3D) P3D.stopAll();
   setH(app, html); setH($('#tabs'), tabs(cur)); mountMedia(app);
   if (typeof checkCelebrations === 'function') setTimeout(checkCelebrations, 300);
   if (ST.session && ST.session.restEnd && ST.session.restEnd > Date.now() - 8000) showRest();

@@ -148,7 +148,7 @@ function drawProps(ex,o,P){
     if(pr.floor!==undefined){const m=new THREE.Mesh(new THREE.CircleGeometry(5,64),FLOORM);m.rotation.x=-Math.PI/2;m.position.y=pr.floor-.002;m.receiveShadow=true;G.add(m);
       const r=new THREE.Mesh(new THREE.RingGeometry(1.05,1.07,96),ACC);r.rotation.x=-Math.PI/2;r.position.set(pr.cx||0,pr.floor,0);G.add(r);}
     if(pr.pullbar){const [x,y]=pr.pullbar;cyl(v(x,y,-.8),v(x,y,.8),.016,METAL);for(const z of [-.8,.8]){const m=cyl(v(x,y,z),v(x,0,z),.035,RUBBER);m.userData.nofit=1}}
-    if(pr.barbell){const c=pr.barbell==='hands'?o.L.hand.clone().add(o.R.hand).multiplyScalar(.5):(pr.barbell==='back'?o.shC.clone().addScaledVector(o.F.fwd,-.07).addScaledVector(o.F.up,-.04):v(...pr.barbell));
+    if(pr.barbell){const c=pr.barbell==='hip'?o.pel.clone().addScaledVector(o.F.fwd,.13):pr.barbell==='hands'?o.L.hand.clone().add(o.R.hand).multiplyScalar(.5):(pr.barbell==='back'?o.shC.clone().addScaledVector(o.F.fwd,-.07).addScaledVector(o.F.up,-.04):v(...pr.barbell));
       cyl(c.clone().add(v(0,0,-1.1)),c.clone().add(v(0,0,1.1)),.014,METAL);
       for(const s of [-1,1]){for(let i=0;i<2;i++){const m=new THREE.Mesh(CYL,RUBBER);const r=.225-i*.035;m.scale.set(r,.048,r);m.rotation.x=Math.PI/2;m.position.copy(c).add(v(0,0,s*(.66+i*.052)));add(m);const rr=new THREE.Mesh(TOR,ACC);rr.scale.set(r-.012,r-.012,.3);rr.position.copy(m.position).add(v(0,0,s*.025));G.add(rr)}
         cyl(c.clone().add(v(0,0,s*.6)),c.clone().add(v(0,0,s*.63)),.028,METAL)}}
@@ -165,7 +165,7 @@ function drawProps(ex,o,P){
         for(let i=0;i<2;i++){const m=new THREE.Mesh(CYL,RUBBER);const r=.225-i*.035;m.scale.set(r,.048,r);m.rotation.x=Math.PI/2;m.position.set(c.x,y,s*(.62+i*.052));add(m);const rr=new THREE.Mesh(TOR,ACC);rr.scale.set(r-.012,r-.012,.3);rr.position.copy(m.position).add(v(0,0,s*.025));G.add(rr)}}
       cyl(v(c.x-.32,y,.36),v(c.x-.32,y,-.36),.018,METAL);cyl(v(c.x+.32,y,.36),v(c.x+.32,y,-.36),.018,METAL)}
     if(pr.pad){const [x,y,z,sx,sy,sz,rz]=pr.pad;const m=box(v(x,y,z),v(sx,sy,sz),pr.dark?PADM:PADT,pr.nofit);m.rotation.z=(rz||0)*D2R}
-    if(pr.cable){const a=v(...pr.cable);const h=pr.from==='L'?o.L.hand.clone():o.L.hand.clone().add(o.R.hand).multiplyScalar(.5);cyl(h,a,.006,METAL);sph(a,.045,ACC);
+    if(pr.cable){const a=v(...pr.cable);const h=pr.from==='L'?o.L.hand.clone():pr.from==='R'?o.R.hand.clone():o.L.hand.clone().add(o.R.hand).multiplyScalar(.5);cyl(h,a,.006,METAL);sph(a,.045,ACC);
       if(pr.tower){const m=box(v(a.x+(pr.tower[0]||0),1.1,a.z+(pr.tower[1]||0)),v(.22,2.2,.22),PADM,1)}}
     if(pr.hbar){const c=o.L.hand.clone().add(o.R.hand).multiplyScalar(.5);const d=o.L.hand.clone().sub(o.R.hand).normalize();cyl(c.clone().addScaledVector(d,-pr.hbar),c.clone().addScaledVector(d,pr.hbar),.016,METAL)}
     if(pr.rope){const c=o.L.hand.clone().add(o.R.hand).multiplyScalar(.5);cyl(o.L.hand,c.clone().add(v(.04,0,0)),.012,ACC);cyl(o.R.hand,c.clone().add(v(.04,0,0)),.012,ACC)}
@@ -175,6 +175,12 @@ function drawProps(ex,o,P){
     if(pr.roller){const a=o.L.an.clone().add(o.R.an).multiplyScalar(.5).add(v(...pr.roller));cyl(a.clone().add(v(0,0,-.24)),a.clone().add(v(0,0,.24)),.055,PADT)}
     if(pr.tread){box(v(0,.04,0),v(1.9,.08,.7),PADM,1);for(const s of [1,-1]){const m=cyl(v(.85,.08,s*.36),v(1.0,1.15,s*.36),.02,METAL);m.userData.nofit=1}box(v(1.02,1.18,0),v(.12,.1,.8),PADT,1)}
     if(pr.band){const h=o.L.hand.clone().add(o.R.hand).multiplyScalar(.5);const f=o.L.an.clone().add(o.R.an).multiplyScalar(.5);cyl(h.clone().add(v(0,0,.08)),f.clone().add(v(0,0,.08)),.012,ACC);cyl(h.clone().add(v(0,0,-.08)),f.clone().add(v(0,0,-.08)),.012,ACC)}
+    if(pr.rings){for(const s of ['L','R']){const h=o[s].hand;const r=new THREE.Mesh(TOR,ACC);r.scale.set(.09,.09,1.6);r.position.copy(h);r.quaternion.setFromUnitVectors(v(0,0,1),v(1,0,0));G.add(r);const m=cyl(h.clone().add(v(0,.09,0)),v(h.x,pr.rings,h.z),.008,ACC);m.userData.nofit=1}}
+    if(pr.bandh){cyl(o.L.hand,o.R.hand,.012,ACC)}
+    if(pr.hipplate){const p=o.pel.clone().addScaledVector(o.F.left,-.13);const m=new THREE.Mesh(CYL,RUBBER);m.scale.set(.17,.04,.17);m.position.copy(p);m.quaternion.setFromUnitVectors(Yv,o.F.left.clone().negate());add(m)}
+    if(pr.wheel){const c=o.L.hand.clone().add(o.R.hand).multiplyScalar(.5).add(v(0,.02,0));cyl(c.clone().add(v(0,0,-.07)),c.clone().add(v(0,0,.07)),.1,RUBBER);cyl(o.L.hand,o.R.hand,.014,METAL)}
+    if(pr.crank){const c=v(...pr.crank);sph(c,.05,METAL);for(const s of ['L','R']){cyl(c.clone().add(v(0,0,s==='L'?.09:-.09)),o[s].an.clone(),.012,METAL)}}
+    if(pr.seat==='pel'){box(v(o.pel.x,o.pel.y-.13,0),v(.34,.06,.3),PADT)}
     if(pr.belt){const p=o.pel.clone().add(v(.06,-.42,0));cyl(o.pel.clone().add(v(.02,-.08,0)),p,.005,METAL);const m=new THREE.Mesh(CYL,RUBBER);m.scale.set(.13,.035,.13);m.rotation.x=Math.PI/2;m.position.copy(p);add(m);const rr=new THREE.Mesh(TOR,ACC);rr.scale.set(.12,.12,.3);rr.position.copy(p).add(v(0,0,.02));G.add(rr)}
   }
 }
@@ -214,5 +220,5 @@ window.setup=id=>{const ex=EXS[id];document.getElementById('name').textContent=e
 window.draw=t=>{render(EX,t);placeCam(EX,t);renderer.render(scene,camera);return true};
 window.check=(id,n=60)=>{const ex=EXS[id];const tot=ex.seq[ex.seq.length-1].t;const out=[];for(let i=0;i<n;i++){const {P}=poseAt(ex,tot*i/n);out.push(report(solve(P)))}return out};
 window.keyReport=(id)=>{const ex=EXS[id];return Object.fromEntries(Object.entries(ex.poses).map(([k,P])=>[k,report(solve(P))]))};
-Promise.all([import('./exercises.js'),import('./exercises2.js'),import('./exercises3.js')]).then(ms=>{ms.forEach(m=>m.default(EXS));window.ready=true});
+Promise.all([import('./exercises.js'),import('./exercises2.js'),import('./exercises3.js'),import('./exercises4.js')]).then(ms=>{ms.forEach(m=>m.default(EXS));window.ready=true});
 </script></body></html>

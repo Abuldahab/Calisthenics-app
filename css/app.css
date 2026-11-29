@@ -257,3 +257,16 @@ label.lab{font-size:13px;color:var(--dust);font-weight:700;display:block;margin-
 .cbox h1{font-size:30px;margin-bottom:4px}.cbox p{color:var(--dust);margin-bottom:18px}
 @keyframes cspin{from{transform:rotate(-200deg) scale(.2)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.node.cur .disc,.cic{animation:none}}
+
+/* ---------- interactive 3D player ---------- */
+.stage.p3d{position:relative;aspect-ratio:1/1;height:auto;background:#12161d;overflow:hidden;user-select:none;-webkit-user-select:none}
+.stage.p3d canvas{display:block;width:100%;height:100%;cursor:grab}
+.p3d-cue{position:absolute;top:10px;inset-inline:10px;margin:auto;width:max-content;max-width:calc(100% - 20px);text-align:center;background:rgba(255,122,69,.16);border:1.5px solid rgba(255,122,69,.55);color:#ffd9c9;font-weight:900;font-size:14px;padding:3px 12px;border-radius:20px;transition:opacity .25s;pointer-events:none}
+.p3d-dots{position:absolute;bottom:60px;left:50%;transform:translateX(-50%);display:flex;gap:5px;pointer-events:none}
+.p3d-dots i{display:block;width:22px;height:4px;border-radius:3px;background:#2a313c}.p3d-dots i.on{background:var(--ember)}
+.p3d-hint{position:absolute;top:44px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--dust);transition:opacity .4s;pointer-events:none}
+.p3d-bar{position:absolute;bottom:8px;inset-inline:8px;display:flex;align-items:center;gap:8px;direction:ltr;background:rgba(12,15,20,.72);backdrop-filter:blur(6px);border-radius:16px;padding:5px 8px}
+.p3d-btn{flex:none;min-width:38px;height:34px;border-radius:11px;border:0;background:#262e3a;color:var(--chalk);font-weight:900;font-size:14px;cursor:pointer}
+.p3d-btn:active{transform:translateY(2px)}
+.p3d-spd{color:var(--ember)}
+.p3d-scrub{flex:1;accent-color:var(--ember);height:28px}

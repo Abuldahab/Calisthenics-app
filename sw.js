@@ -1,6 +1,6 @@
 /* Tara service worker: app shell cached on install, videos cached the first time they play. */
-const V = 'tara-v6';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/fig.js', 'js/data.js', 'js/library.js', 'js/game.js', 'js/app.js', 'manifest.webmanifest',
+const V = 'tara-v7';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/fig.js', 'js/data.js', 'js/library.js', 'js/game.js', 'js/app.js', 'js/p3d/engine.js', 'js/p3d/exercises.js', 'js/p3d/exercises2.js', 'js/p3d/exercises3.js', 'js/p3d/exercises4.js', 'js/vendor/three.module.min.js', 'manifest.webmanifest',
   'fonts/cairo-arabic-400-normal.woff2', 'fonts/cairo-arabic-700-normal.woff2', 'fonts/cairo-arabic-900-normal.woff2',
   'fonts/cairo-latin-400-normal.woff2', 'fonts/cairo-latin-700-normal.woff2', 'fonts/cairo-latin-900-normal.woff2',
   'icons/icon-192.png', 'icons/icon-512.png'];
