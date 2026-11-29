@@ -63,13 +63,14 @@ const ALT = {
   'Hanging Leg Raises': [['Lying Leg Raises', 'لو المسكة تعبت'], ['Captain Chair Knee Raises', 'على الجهاز']],
   'Zone 2 Run': [['Bike Zone 2', 'لو الضهر أو الركبة تعبانة'], ['Incline Walk', 'مشاية مايلة']],
   'Intervals': [['Bike Intervals', 'نفس الجولات على العجلة'], ['Rower Intervals', 'على التجديف']],
-  'Human Flag': [['Rack-upright Flag', 'على عمود الـ power rack المثبت في الأرض'], ['Side Plank progression', 'لو مفيش عمود خالص'], ['Hanging Windshield Wipers', 'قوة الجنب من العقلة']],
+  'Human Flag': [['Copenhagen Plank', 'أقرب تمرين أرضي لشدّة الجنب'], ['Side Plank Leg Raise', 'أسهل، على الأرض'], ['Suitcase Carry', 'قوة الجنب وإنت ماشي'], ['Rack-upright Flag', 'لو فيه عمود ثابت في الأرض']],
+  'Muscle-up Technique': [['Low-bar MU Technique (Smith)', 'لو مفيش عقلة عالية'], ['Smith Straight-bar Dips', 'الزقة فوق البار بس']],
 };
 
 /* ---------- state ---------- */
 const KEY = 'tara-v1';
-const blank = () => ({ v: 1, lad: { fl: 3, bl: 0, hf: 1, mu: 0, hs: 4, ls: 2, hspu: 0, pl: 0 }, session: null, logs: [], start: null, body: [], settings: { rest: 120, sound: true, vib: true }, swaps: {} });
-function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v) { const b = blank(); s.lad = Object.assign(b.lad, s.lad); s.settings = Object.assign(b.settings, s.settings); return Object.assign(b, s); } } catch (e) { } return blank(); }
+const blank = () => ({ v: 1, lad: { fl: 3, bl: 0, hf: 1, mu: 0, hs: 4, ls: 2, hspu: 0, pl: 0, sd: 0, lmu: 0 }, session: null, logs: [], start: null, body: [], settings: { rest: 120, sound: true, vib: true }, swaps: {}, gear: { ...GEAR_DEFAULT } });
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v) { const b = blank(); s.lad = Object.assign(b.lad, s.lad); s.settings = Object.assign(b.settings, s.settings); s.gear = Object.assign(b.gear, s.gear); s.swaps = s.swaps || {}; return Object.assign(b, s); } } catch (e) { } return blank(); }
 let ST = load();
 let saveT = null;
 function save(now) { clearTimeout(saveT); const f = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { toast('مفيش مساحة تخزين كفاية. صدّر نسخة احتياطية.'); } }; now ? f() : (saveT = setTimeout(f, 300)); }
@@ -107,27 +108,54 @@ function weekInfo() {
   const txt = cyc <= 5 ? `الأسبوع ${cyc} من 12: بلوك بناء. الأساسيين 4 × 4-6.` : cyc === 6 ? 'الأسبوع 6: تخفيف واختبار. نص المجموعات بنفس الأوزان، واختبر أقصى 3 عدات.' : cyc <= 11 ? `الأسبوع ${cyc} من 12: بلوك قوة. الأساسيين 5 × 3-5.` : 'الأسبوع 12: تخفيف واختبار نهائي.';
   return { wk, cyc, deload, txt };
 }
-function stepOf(lad) { const L = LAD[lad]; const i = Math.min(ST.lad[lad], L.steps.length - 1); return { i, s: L.steps[i], mastered: ST.lad[lad] >= L.steps.length }; }
+function stepOf(lad) { const L = LAD[lad]; const i = Math.min(ST.lad[lad] || 0, L.steps.length - 1); return { i, s: L.steps[i], mastered: (ST.lad[lad] || 0) >= L.steps.length }; }
+const hasGear = eq => (eq || []).every(g => ST.gear[g] !== false);
+const missingGear = eq => (eq || []).filter(g => ST.gear[g] === false).map(g => GEAR[g][0]);
+/* the ladder actually trained: switches to the alternative ladder when the gym lacks the gear */
+function effLad(lad) { const { i } = stepOf(lad); const need = LADEQ[lad] ? LADEQ[lad](i) : []; const alt = !hasGear(need) && LADALT[lad] ? LADALT[lad] : lad;
+  if (alt === 'lmu' && (ST.lad.lmu || 0) === 0 && ST.lad.mu >= 1) ST.lad.lmu = 1; /* explosive pulls already done */
+  return alt; }
+const musAr = ids => ids.map(id => MUSCLES[id]).filter(Boolean);
+function musOf(en, lad) { if (lad && LADM[lad]) return musAr(LADM[lad][0].concat(LADM[lad][1])); const e = LIBX[en]; return e ? musAr(e.m.concat(e.s)) : (MUS[en] || []); }
+function ladInfo(lad, i, from) {
+  const L = LAD[lad], s = L.steps[i];
+  return { kind: 'ladder', lad, from, stepI: i, key: lad + ':' + i, en: s.en, ar: s.ar, ladName: L.name, fig: s.fig, n: s.sets, tg: s.tg, u: s.u, rest: L.rest, how: s.how, tip: s.tip, w: false, muscles: musOf(s.en, lad), mid: LADM[lad] };
+}
+/* pick the exercise for a program slot: permanent swap first, then a gear-based swap */
+function slotEn(en) {
+  if (ST.swaps[en]) return { en: ST.swaps[en], why: 'swap' };
+  const e = LIBX[en];
+  if (e && !hasGear(e.eq)) { const alt = (ALT[en] || []).map(a => a[0]).find(a => !LIBX[a] || hasGear(LIBX[a].eq)); if (alt) return { en: alt, why: 'gear', miss: missingGear(e.eq) }; }
+  return { en };
+}
 /* resolve a program item to what is done today */
 function info(it) {
   const wk = weekInfo();
   if (it.kind === 'ladder') {
-    const L = LAD[it.lad], { i, s, mastered } = stepOf(it.lad);
-    return { kind: 'ladder', lad: it.lad, stepI: i, mastered, key: it.lad + ':' + i, en: s.en, ar: s.ar, ladName: L.name, fig: s.fig, n: s.sets, tg: s.tg, u: s.u, rest: L.rest, how: s.how, tip: s.tip, w: false, muscles: LADMUS[it.lad] || [] };
+    const lad = effLad(it.lad), { i, mastered } = stepOf(lad);
+    return { ...ladInfo(lad, i, lad !== it.lad ? it.lad : null), mastered };
   }
   if (it.kind === 'warm') return { kind: 'warm', key: 'warm:' + it.en, en: it.en, ar: it.ar, fig: it.fig, how: it.how, sets: it.sets };
   let n = it.n, tg = it.tg;
   if (it.main && wk.cyc >= 7 && wk.cyc <= 11) { n = 5; tg = '3-5'; }
   if (wk.deload) n = Math.max(1, Math.ceil(n / 2));
-  return { kind: 'ex', key: it.en, en: it.en, ar: it.ar, fig: it.fig, n, tg, u: it.u, w: !!it.w, rir: it.rir, rest: it.rest, how: it.how, tip: it.tip, main: it.main, muscles: MUS[it.en] || [] };
+  const pick = slotEn(it.en);
+  if (pick.en !== it.en) {
+    const e = LIBX[pick.en] || {}; const sameUnit = (e.u || it.u) === it.u;
+    return { kind: 'ex', key: pick.en, en: pick.en, ar: e.ar || '', fig: it.fig, n, tg: sameUnit ? tg : e.tg, u: e.u || it.u, w: e.w ?? !!it.w, rir: e.rir === null ? null : (it.rir ?? e.rir), rest: it.rest, how: e.how && e.how.length ? e.how : it.how, tip: e.tip, main: it.main, muscles: musOf(pick.en), orig: it.en, why: pick.why, miss: pick.miss };
+  }
+  return { kind: 'ex', key: it.en, en: it.en, ar: it.ar, fig: it.fig, n, tg, u: it.u, w: !!it.w, rir: it.rir, rest: it.rest, how: it.how, tip: it.tip, main: it.main, muscles: musOf(it.en) };
 }
 /* library: every exercise and ladder step by key */
 function lib(key) {
-  for (const k of ORDER) for (const it of DAYS[k].items) if (!it.kind && it.en === key) return { ...info(it), day: k, item: it };
+  for (const k of ORDER) for (const it of DAYS[k].items) if (!it.kind && info(it).en === key) return { ...info(it), day: k, item: it };
   const m = key.match(/^(\w+):(\d+)$/);
-  if (m && LAD[m[1]]) { const L = LAD[m[1]], s = L.steps[+m[2]]; if (s) return { kind: 'ladder', lad: m[1], stepI: +m[2], key, en: s.en, ar: s.ar, ladName: L.name, fig: s.fig, n: s.sets, tg: s.tg, u: s.u, rest: L.rest, how: s.how, tip: s.tip, muscles: LADMUS[m[1]] || [] }; }
+  if (m && LAD[m[1]] && LAD[m[1]].steps[+m[2]]) return ladInfo(m[1], +m[2]);
+  if (LIBX[key]) return libEntry(key);
+  for (const k of ORDER) for (const it of DAYS[k].items) if (!it.kind && it.en === key) return { kind: 'ex', key, en: key, ar: it.ar, fig: it.fig, n: it.n, tg: it.tg, u: it.u, w: !!it.w, rir: it.rir, rest: it.rest, how: it.how, tip: it.tip, muscles: musOf(key), day: k };
   return { kind: 'custom', key, en: key, ar: '', n: 3, tg: '8-12', u: 'عدة', w: true, rir: '2', rest: '2 دقيقة', how: [], muscles: [] };
 }
+function libEntry(en) { const e = LIBX[en]; return { kind: 'ex', key: en, en, ar: e.ar, fig: '', n: e.n, tg: e.tg, u: e.u, w: e.w, rir: e.rir, rest: e.rest, how: e.how, tip: e.tip, muscles: musOf(en), eq: e.eq }; }
 
 /* ---------- logs, records, suggestions ---------- */
 const doneSets = log => log.items.flatMap(x => x.sets);
@@ -240,7 +268,7 @@ function vHome() {
 }
 function coachNotes() {
   const out = [];
-  for (const k of ORDER) for (const it of DAYS[k].items) if (it.kind === 'ladder') { const I = info(it); const s = suggestToday(I); if (s && s.advance) out.push(`<div class="banner ok"><span>⬆️</span><div><b class="en">${LAD[it.lad].name}</b>: ${s.txt} <button class="key sm ok" onclick="advance('${it.lad}');render()">اطلع درجة</button></div></div>`); }
+  for (const k of ORDER) for (const it of DAYS[k].items) if (it.kind === 'ladder') { const I = info(it); const s = suggestToday(I); if (s && s.advance) out.push(`<div class="banner ok"><span>⬆️</span><div><b class="en">${LAD[I.lad].name}</b>: ${s.txt} <button class="key sm ok" onclick="advance('${I.lad}');render()">اطلع درجة</button></div></div>`); }
   /* deload check: main lifts dropping 2 sessions in a row */
   const mains = []; for (const k of ORDER) for (const it of DAYS[k].items) if (it.main) mains.push(it.en);
   let dropping = 0;
@@ -258,7 +286,7 @@ function vProgram() {
 function vDay(k) {
   const D = DAYS[k]; document.documentElement.style.setProperty('--day', DAYCOL[k]);
   const rows = D.items.map(it => { const I = info(it); const tgt = I.kind === 'warm' ? I.sets : `${I.n} × ${I.tg} ${I.u}`; const to = I.kind === 'ladder' ? `skill-${I.lad}` : `ex-${encodeURIComponent(I.key)}`;
-    return `<button class="item ${I.kind === 'ladder' ? 'skill' : ''}" onclick="go('${I.kind === 'warm' ? 'day-' + k : to}')">${thumb(I)}<div class="grow"><div class="t en" style="text-align:start">${esc(I.kind === 'ladder' ? I.ladName : I.en)}</div><div class="s">${I.kind === 'ladder' ? 'إنت في: <span class="en">' + esc(I.en) + '</span> · ' : ''}${esc(tgt)}${I.rir ? ' · RIR ' + I.rir : ''}</div></div>${I.kind === 'warm' ? '' : ICON.chev}</button>`; }).join('');
+    return `<button class="item ${I.kind === 'ladder' ? 'skill' : ''}" onclick="go('${I.kind === 'warm' ? 'day-' + k : to}')">${thumb(I)}<div class="grow"><div class="t en" style="text-align:start">${esc(I.kind === 'ladder' ? I.ladName : I.en)}</div><div class="s">${I.kind === 'ladder' ? 'إنت في: <span class="en">' + esc(I.en) + '</span> · ' : ''}${esc(tgt)}${I.rir ? ' · RIR ' + I.rir : ''}</div>${I.orig ? `<div class="s" style="color:var(--ember)">بدل <span class="en">${esc(I.orig)}</span>${I.why === 'gear' ? ' (مفيش ' + esc(I.miss.join('، ')) + ')' : ''}</div>` : ''}${I.from ? `<div class="s" style="color:var(--ember)">بدل سلّم <span class="en">${esc(LAD[I.from].name)}</span> عشان الأدوات</div>` : ''}</div>${I.kind === 'warm' ? '' : ICON.chev}</button>`; }).join('');
   return topbar('program', 'البرنامج') + `<div class="row"><div class="plate big"></div><div><h1>${DAYNAME[k]}: ${D.title}</h1><p class="muted en" style="text-align:start">${D.sub}</p></div></div>
   <div style="margin:16px 0">${ST.session ? `<button class="key ghost block" onclick="go('live')">عندك تمرينة شغالة، كمّلها</button>` : `<button class="key go block" onclick="startSession('${k}')">ابدأ التمرينة</button>`}</div>
   <div class="list">${rows}</div>`;
@@ -266,12 +294,16 @@ function vDay(k) {
 function vEx(key) {
   const I = lib(key); const r = records(key); const hist = setsFor(key).slice(-12);
   const c = COACH[I.en];
-  const alts = (I.kind === 'ladder' && I.lad === 'hf' ? ALT['Human Flag'] : ALT[I.en]) || [];
+  const alts = altsFor(I).map(a => [a.en, a.ok ? a.why : 'محتاج ' + a.miss.join('، ')]);
   const isW = I.w; const unit = isTime(I.u) ? 'ث' : 'عدة';
   const pts = hist.map(({ log, x }) => { const ss = x.sets.filter(s => s.type !== 'W'); return { d: log.start, y: isW ? Math.max(0, ...ss.map(s => +s.r <= 12 ? e1(+s.w || 0, +s.r || 0, 0) : 0)) : Math.max(0, ...ss.map(s => +s.r || 0)) }; });
   return topbar(I.day ? 'day-' + I.day : (I.lad ? 'skill-' + I.lad : 'program'), I.day ? DAYNAME[I.day] : 'رجوع') + `<div class="stack">
   ${stage(I, true)}
   <div><h1 class="en" style="text-align:start">${esc(I.en)}</h1><p class="muted">${esc(I.ar || '')}</p></div>
+  ${I.orig && I.why === 'swap' ? `<div class="banner ember"><span>🔁</span><div>ده بديل ثابت لـ <span class="en">${esc(I.orig)}</span> في البرنامج. <button class="key sm ghost" onclick="unswap('${esc(I.orig)}')">رجّع الأصلي</button></div></div>` : ''}
+  ${I.orig && I.why === 'gear' ? `<div class="banner ember"><span>🏗️</span><div>اتبدل لوحده بدل <span class="en">${esc(I.orig)}</span> عشان مفيش ${esc(I.miss.join('، '))}. تقدر تغيّر ده من الإعدادات.</div></div>` : ''}
+  ${I.eq && missingGear(I.eq).length ? `<div class="banner ember"><span>🏗️</span><div>التمرين ده محتاج ${esc(missingGear(I.eq).join('، '))}، ومش متعلّم إنها موجودة عندك.</div></div>` : ''}
+  ${I.day && I.kind === 'ex' ? `<button class="key ghost block" onclick="swapSlot('${esc(I.orig || I.en)}')">🔁 بدّل التمرين ده في البرنامج</button>` : ''}
   <div class="kv"><div><small>المجموعات</small><b class="num">${I.n}</b></div><div><small>الهدف</small><b class="num">${esc(I.tg)} ${esc(I.u)}</b></div><div><small>الراحة</small><b>${esc(I.rest || '—')}</b></div></div>
   ${I.rir ? `<div class="banner"><span>🎚️</span><div><b>RIR ${I.rir}:</b> وقّف وفاضلك ${I.rir} عدة تقريبًا كنت تقدر تعملها.</div></div>` : ''}
   ${I.muscles.length ? `<div class="row" style="flex-wrap:wrap;gap:6px">${I.muscles.map(m => `<span class="chip day">${m}</span>`).join('')}</div>` : ''}
@@ -287,8 +319,9 @@ function vEx(key) {
   </div>`;
 }
 function vSkills() {
-  const cards = Object.keys(LAD).map(k => { const L = LAD[k], { i, s, mastered } = stepOf(k); const pct = Math.round(Math.min(ST.lad[k], L.steps.length) / L.steps.length * 100);
-    return `<button class="skillcard" onclick="go('skill-${k}')"><b class="en" style="text-align:start">${L.name}</b><span class="cur">${mastered ? '✅ وصلت' : 'إنت في: <span class="en">' + esc(s.en) + '</span>'}</span><div class="bar"><i style="width:${pct}%"></i></div><span class="muted" style="font-size:12px">الدرجة ${Math.min(i + 1, L.steps.length)} من ${L.steps.length}</span></button>`; }).join('');
+  const altActive = new Set(Object.keys(LADALT).filter(k => effLad(k) !== k).map(k => LADALT[k]));
+  const cards = Object.keys(LAD).filter(k => !Object.values(LADALT).includes(k) || altActive.has(k)).map(k => { const L = LAD[k], { i, s, mastered } = stepOf(k); const pct = Math.round(Math.min(ST.lad[k] || 0, L.steps.length) / L.steps.length * 100);
+    return `<button class="skillcard" onclick="go('skill-${k}')"><b class="en" style="text-align:start">${L.name}</b>${LADALT[k] && effLad(k) !== k ? '<span class="chip ember">متوقف: مفيش أدوات</span>' : altActive.has(k) ? '<span class="chip ember">بديل شغال</span>' : ''}<span class="cur">${mastered ? '✅ وصلت' : 'إنت في: <span class="en">' + esc(s.en) + '</span>'}</span><div class="bar"><i style="width:${pct}%"></i></div><span class="muted" style="font-size:12px">الدرجة ${Math.min(i + 1, L.steps.length)} من ${L.steps.length}</span></button>`; }).join('');
   return `<h1>المهارات</h1><p class="muted">كل مهارة سلّم. لما توصل لهدف الدرجة مرتين ورا بعض، الكوتش هيقولك تطلع.</p><div class="skills" style="margin-top:14px">${cards}</div>`;
 }
 let openStep = null;
@@ -300,7 +333,9 @@ function vSkill(lad) {
     return `<div class="step ${st}"><button class="stephead" onclick="toggleStep('${lad}',${i})" aria-expanded="${open}"><span class="badge">${i < cur ? '✓' : i + 1}</span><span class="grow"><span class="en" style="display:block;font-weight:700">${esc(s.en)}</span><span class="muted" style="font-size:13px">${esc(s.ar)} · ${s.sets} × ${esc(s.tg)} ${esc(s.u)}</span></span></button>
     ${open ? `<div class="stepbody">${stage(I, true)}${goLine(lad, i).replace(/class="muted"/g, 'class="muted" style="display:block"')}<ol class="how">${s.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>${s.tip ? `<div class="banner"><span>💡</span><div>${esc(s.tip)}</div></div>` : ''}
       <div class="row" style="flex-wrap:wrap"><button class="key sm ghost" onclick="go('ex-${encodeURIComponent(key)}')">أرقامك والشرح</button>${i === cur ? `<button class="key sm ok" onclick="advance('${lad}')">وصلت للهدف، انقلني</button>${cur > 0 ? `<button class="key sm ghost" onclick="backStep('${lad}')">رجّعني درجة</button>` : ''}` : ''}${i < cur ? `<button class="key sm ghost" onclick="setStep('${lad}',${i})">رجّعني للدرجة دي</button>` : ''}</div></div>` : ''}</div>`; }).join('');
-  const alts = lad === 'hf' ? `<div class="banner"><span>🏗️</span><div>مفيش عمود في الجيم؟ اعملها على عمود الـ power rack لو متثبت في الأرض. هزّه الأول، ولو اتحرك متستخدموش.</div></div>` : '';
+  const altOf = Object.keys(LADALT).find(k => LADALT[k] === lad);
+  const alts = LADALT[lad] && effLad(lad) !== lad ? `<div class="banner ember"><span>🏗️</span><div>الجيم مفيهوش ${esc(missingGear(LADEQ[lad](stepOf(lad).i)).join('، '))}، فالبرنامج شغال دلوقتي على سلّم <a href="#skill-${LADALT[lad]}" class="en">${esc(LAD[LADALT[lad]].name)}</a>. لما الأداة تبقى موجودة علّم عليها في الإعدادات.</div></div>`
+    : altOf ? `<div class="banner"><span>🔁</span><div>ده بديل لسلّم <a href="#skill-${altOf}" class="en">${esc(LAD[altOf].name)}</a> لحد ما الأدوات تبقى موجودة.</div></div>` : '';
   return topbar('skills', 'المهارات') + `<div class="stack"><div><h1 class="en" style="text-align:start">${L.name}</h1><p class="muted">${L.ar}</p></div>
   <div class="bar"><i style="width:${pct}%"></i></div><p class="muted" style="font-size:14px">${mastered ? 'خلصت السلّم كله 🎉' : `الدرجة ${cur + 1} من ${L.steps.length}`}</p>${alts}
   <div class="steps">${steps}</div>
@@ -342,6 +377,8 @@ function vSettings() {
   <div class="card stack"><div><label class="lab" for="rest">الراحة الافتراضية للتمارين الجديدة</label><select id="rest" onchange="ST.settings.rest=+this.value;save()">${[60, 90, 120, 150, 180, 240].map(v => `<option value="${v}" ${v === s.rest ? 'selected' : ''}>${mmss(v)}</option>`).join('')}</select></div>
   <label class="row"><input type="checkbox" ${s.sound ? 'checked' : ''} onchange="ST.settings.sound=this.checked;save()" style="width:22px;height:22px"><span>صوت لما الراحة تخلص</span></label>
   <label class="row"><input type="checkbox" ${s.vib ? 'checked' : ''} onchange="ST.settings.vib=this.checked;save()" style="width:22px;height:22px"><span>اهتزاز (أندرويد)</span></label></div>
+  <div class="card stack"><h3>الأدوات اللي في الجيم</h3><p class="muted" style="font-size:14px">لو أداة مش موجودة، التمرين اللي محتاجها يتبدل لوحده ببديل مناسب.</p>${Object.keys(GEAR).map(g => `<label class="row" style="align-items:flex-start"><input type="checkbox" ${ST.gear[g] !== false ? 'checked' : ''} onchange="ST.gear['${g}']=this.checked;save(true)" style="width:22px;height:22px;flex:none;margin-top:3px"><span><b>${GEAR[g][0]}</b><br><span class="muted" style="font-size:13px">${GEAR[g][1]}</span></span></label>`).join('')}</div>
+  ${Object.keys(ST.swaps).length ? `<div class="card stack"><h3>تمارين متبدلة في البرنامج</h3>${Object.entries(ST.swaps).map(([a, b]) => `<div class="row" style="justify-content:space-between"><span><span class="en">${esc(b)}</span> <span class="muted">بدل <span class="en">${esc(a)}</span></span></span><button class="key sm ghost" onclick="delete ST.swaps['${esc(a)}'];save(true);render()">رجّع</button></div>`).join('')}</div>` : ''}
   <div class="card stack"><h3>نسخة احتياطية</h3><p class="muted" style="font-size:14px">الداتا محفوظة على الموبايل ده بس. صدّر نسخة كل كام أسبوع، أو قبل ما تغيّر الموبايل.</p>
   <button class="key block" onclick="exportData()">صدّر كل الداتا</button><button class="key ghost block" onclick="exportCSV()">صدّر المجموعات CSV</button><label class="key ghost block" for="imp">استورد نسخة</label><input id="imp" type="file" accept="application/json,.json" hidden onchange="importData(this.files[0])"></div>
   <div class="card stack"><h3>ابدأ من الأول</h3><button class="key ghost block" onclick="resetAll()">امسح كل الداتا</button></div>
@@ -417,23 +454,67 @@ function tickSet(ev, xi, j) {
 function warmDone(xi) { const x = ST.session.items[xi]; x.done = !x.done; vib(10); save(); rerenderEx(xi); }
 function setType(xi, j) { const T = ['N', 'W', 'D', 'F']; const s = ST.session.items[xi].sets[j]; s.type = T[(T.indexOf(s.type) + 1) % 4]; save(); rerenderEx(xi); toast({ N: 'مجموعة عادية', W: 'مجموعة تسخين', D: 'Drop set: التايمر مش هيشتغل قبلها', F: 'لحد الفيلير' }[s.type]); }
 function addSet(xi) { const x = ST.session.items[xi]; const l = x.sets[x.sets.length - 1] || { type: 'N', sw: '' }; x.sets.push({ type: 'N', w: '', r: '', rir: '', done: false, sw: l.w || l.sw || '' }); save(); rerenderEx(xi); }
+function altsFor(I) {
+  const base = I.kind === 'ladder' ? ((I.lad === 'hf' || I.lad === 'sd' || I.from === 'hf') ? ALT['Human Flag'] : (I.lad === 'mu' || I.lad === 'lmu') ? ALT['Muscle-up Technique'] : []) : (ALT[I.orig || I.en] || []);
+  return base.filter(a => a[0] !== I.en).map(a => ({ en: a[0], why: a[1], ok: !LIBX[a[0]] || hasGear(LIBX[a[0]].eq), miss: LIBX[a[0]] ? missingGear(LIBX[a[0]].eq) : [] }));
+}
 function exMenu(xi) {
   const x = ST.session.items[xi], I = itemI(x);
-  const alts = ((I.kind === 'ladder' && I.lad === 'hf') ? ALT['Human Flag'] : ALT[I.en]) || [];
-  sheet(`<h3 style="margin-bottom:10px" class="en">${esc(I.en)}</h3>${alts.length ? '<p class="muted" style="margin-bottom:8px">بدّل بـ:</p>' + alts.map((a, i) => `<button class="opt" data-act="swap:${i}"><span class="en">${esc(a[0])}</span><small>${esc(a[1])}</small></button>`).join('') : ''}
+  const alts = altsFor(I);
+  const canRevert = x.swap || (x.src && ST.swaps[x.src.en]);
+  sheet(`<h3 style="margin-bottom:10px" class="en">${esc(I.en)}</h3>${alts.length ? '<p class="muted" style="margin-bottom:8px">بدايل مقترحة:</p>' + alts.map((a, i) => `<button class="opt" data-act="swap:${i}" ${a.ok ? '' : 'style="opacity:.55"'}><span class="en">${esc(a.en)}</span><small>${esc(a.ok ? a.why : 'محتاج ' + a.miss.join('، '))}</small></button>`).join('') : ''}
+  <button class="opt" data-act="search">🔎 دوّر على بديل في كل التمارين</button>${canRevert ? '<button class="opt" data-act="revert">↩️ رجّع التمرين الأصلي</button>' : ''}
   <button class="opt" data-act="warm">ضيف مجموعتين تسخين</button>${BARBELL[I.en] ? '<button class="opt" data-act="plates">حاسبة الأطباق</button>' : ''}<button class="opt" data-act="view">شوف الشرح والأرقام</button><button class="opt" data-act="del">شيل التمرين من التمرينة دي</button>`, act => {
-    if (act.startsWith('swap:')) { const a = alts[+act.split(':')[1]]; x.swap = a[0]; x.key = a[0]; x.hint = { txt: `اتبدل بـ ${a[0]}. سجّل الوزن والعدات زي العادي.`, ok: true }; x.sets.forEach(s => { s.sw = ''; }); save(true); render(); }
+    if (act.startsWith('swap:')) setTimeout(() => chooseSwap(xi, alts[+act.split(':')[1]].en), 60);
+    if (act === 'search') setTimeout(() => libPicker('بدّل بـ', en => setTimeout(() => chooseSwap(xi, en), 60), musIds(I)), 60);
+    if (act === 'revert') { if (x.src && ST.swaps[x.src.en]) delete ST.swaps[x.src.en]; delete x.swap; x.key = itemI(x).key; x.hint = { txt: 'رجع التمرين الأصلي.', ok: true }; x.sets.forEach(q => { q.sw = ''; }); save(true); render(); }
     if (act === 'warm') { const w = +(x.sets[0].sw || 0); x.sets.unshift({ type: 'W', w: '', r: '', rir: '', done: false, sw: w ? rnd(w * .5) : '' }, { type: 'W', w: '', r: '', rir: '', done: false, sw: w ? rnd(w * .7) : '' }); save(); render(); }
     if (act === 'plates') { const w = parseFloat(String((x.sets.find(q => q.type !== 'W' && (q.w || q.sw)) || {}).w || (x.sets.find(q => q.type !== 'W') || {}).sw || '').replace(',', '.')) || 0; setTimeout(() => plateSheet(w, BARBELL[I.en]), 50); }
     if (act === 'view') go('ex-' + encodeURIComponent(I.key));
     if (act === 'del') { ST.session.items.splice(xi, 1); save(); render(); }
   });
 }
+const musIds = I => (I.mid ? I.mid[0] : (LIBX[I.orig || I.en] || LIBX[I.en] || { m: [] }).m);
+/* after picking a replacement: ask whether it is for today only or for the program */
+function chooseSwap(xi, en) {
+  const x = ST.session.items[xi];
+  const apply = () => { x.swap = en; x.key = en; x.hint = { txt: `اتبدل بـ ${en}. سجّل الوزن والعدات زي العادي.`, ok: true }; x.sets.forEach(q => { q.sw = ''; }); save(true); render(); };
+  const slot = x.src && !x.src.kind ? x.src.en : null;
+  if (!slot) { apply(); return; }
+  sheet(`<h3 style="margin-bottom:6px">تثبّت <span class="en">${esc(en)}</span>؟</h3><p class="muted" style="margin-bottom:12px">بدل <span class="en">${esc(slot)}</span>.</p>
+  <button class="opt" data-act="once">للتمرينة دي بس<small>المرة الجاية يرجع <span class="en">${esc(slot)}</span></small></button>
+  <button class="opt" data-act="perm">ثبّته في البرنامج<small>يظهر بداله في كل تمرينة لحد ما ترجّعه</small></button>`, a => {
+    if (a === 'perm') { ST.swaps[slot] = en; toast('اتثبّت في البرنامج ✓'); }
+    apply();
+  });
+}
+/* the library: search by name or muscle, grouped by main muscle */
+function libPicker(title, cb, pre = []) {
+  let mus = pre && pre.length ? pre[0] : null;
+  sheet(`<h3 style="margin-bottom:10px">${title}</h3><input class="field" id="libq" placeholder="اكتب اسم التمرين أو العضلة" aria-label="بحث" autocomplete="off">
+  <div id="libchips" style="display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px">${['all'].concat(MUSCLE_ORDER).map(m => `<button class="chip" data-mus="${m}" style="border:0;cursor:pointer;flex:none;padding:7px 13px">${m === 'all' ? 'الكل' : MUSCLES[m]}</button>`).join('')}</div><div id="libres"></div>`,
+    a => { if (a.startsWith('pick:')) cb(decodeURIComponent(a.slice(5))); });
+  const sh = [...document.querySelectorAll('.sheet')].pop(); const q = sh.querySelector('#libq'), res = sh.querySelector('#libres');
+  const draw = () => {
+    const t = q.value.trim().toLowerCase();
+    sh.querySelectorAll('[data-mus]').forEach(c => { const on = (c.dataset.mus === 'all' && !mus) || c.dataset.mus === mus; c.style.background = on ? 'var(--ember)' : ''; c.style.color = on ? '#1b120c' : ''; });
+    const hit = LIB.filter(e => (!mus || e.m.includes(mus) || e.s.includes(mus)) && (!t || e.en.toLowerCase().includes(t) || e.ar.includes(t) || e.m.concat(e.s).some(id => MUSCLES[id].includes(t))));
+    const groups = {}; for (const e of hit) { const g = mus && e.m.includes(mus) ? mus : mus ? 'help' : e.m[0]; (groups[g] = groups[g] || []).push(e); }
+    const order = (mus ? [mus, 'help'] : MUSCLE_ORDER).filter(g => groups[g]);
+    let h = order.map(g => `<h3 style="margin:12px 0 6px;font-size:15px">${g === 'help' ? 'بيشتغل عليها كمان' : MUSCLES[g]}</h3>` + groups[g].map(e => { const miss = missingGear(e.eq); return `<button class="opt" data-act="pick:${encodeURIComponent(e.en)}" ${miss.length ? 'style="opacity:.55"' : ''}><span class="en">${esc(e.en)}</span><small>${esc(e.ar)} · ${musAr(e.m).join('، ')}${miss.length ? ' · محتاج ' + esc(miss.join('، ')) : ''}</small></button>`; }).join('')).join('');
+    if (t && !LIB.some(e => e.en.toLowerCase() === t)) h += `<button class="opt" data-act="pick:${encodeURIComponent(q.value.trim())}">➕ ضيف «${esc(q.value.trim())}» كتمرين جديد</button>`;
+    setH(res, h || '<p class="muted">مفيش نتايج.</p>');
+  };
+  q.addEventListener('input', draw);
+  sh.querySelector('#libchips').addEventListener('click', e => { const c = e.target.closest('[data-mus]'); if (!c) return; mus = c.dataset.mus === 'all' ? null : c.dataset.mus; draw(); });
+  draw();
+}
+/* change an exercise in the program from its page */
+function swapSlot(slot) { libPicker('بديل ثابت لـ ' + slot, en => { if (en === slot) delete ST.swaps[slot]; else ST.swaps[slot] = en; save(true); toast('اتغيّر في البرنامج ✓'); go('ex-' + encodeURIComponent(en)); }, (LIBX[slot] || { m: [] }).m); }
+function unswap(slot) { delete ST.swaps[slot]; save(true); toast('رجع التمرين الأصلي ✓'); go('ex-' + encodeURIComponent(slot)); }
 function restMenu(xi) { const x = ST.session.items[xi]; sheet(`<h3 style="margin-bottom:10px">الراحة بين المجموعات</h3>${[0, 45, 60, 90, 120, 150, 180, 240, 300].map(v => `<button class="opt" data-act="${v}">${v ? mmss(v) : 'من غير تايمر'}${v === x.rest ? ' ✓' : ''}</button>`).join('')}`, a => { x.rest = +a; save(); rerenderEx(xi); }); }
 function addExercise() {
-  const all = []; for (const k of ORDER) for (const it of DAYS[k].items) if (!it.kind) all.push(it.en);
-  const uniq = [...new Set(all)];
-  sheet(`<h3 style="margin-bottom:10px">ضيف تمرين</h3>${uniq.map(e => `<button class="opt en" data-act="${esc(e)}">${esc(e)}</button>`).join('')}`, en => { const I = lib(en); ST.session.items.push({ key: en, swap: en, sets: Array.from({ length: I.n }, () => ({ type: 'N', w: '', r: '', rir: '', done: false, sw: '' })), note: '', rest: restSec(I.rest) || ST.settings.rest }); save(); render(); setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 50); });
+  libPicker('ضيف تمرين', en => { const I = lib(en); ST.session.items.push({ key: en, swap: en, sets: Array.from({ length: I.n || 3 }, () => ({ type: 'N', w: '', r: '', rir: '', done: false, sw: '' })), note: '', rest: restSec(I.rest) || ST.settings.rest }); save(); render(); setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 50); });
 }
 function askDiscard() { sheet(`<h3 style="margin-bottom:6px">تلغي التمرينة؟</h3><p class="muted" style="margin-bottom:12px">كل الأرقام اللي كتبتها فيها هتتمسح.</p><button class="opt" data-act="yes" style="color:#ff9a9a">أيوة، الغيها</button><button class="opt" data-act="no">لأ، كمّل</button>`, a => { if (a === 'yes') { ST.session = null; stopRest(); save(true); go('home'); } }); }
 function finish() {
