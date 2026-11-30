@@ -28,6 +28,16 @@ jobs:
         working-directory: .
         run: bash tools/restore-binaries.sh
 
+      - name: Patch compileSdk to 37 (dependencies require Android API 37+)
+        working-directory: .
+        run: sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/' app/android/app/build.gradle.kts
+
+      - name: Install Android API 37 platform and build tools
+        run: |
+          SDKMGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMGR" ] || SDKMGR=sdkmanager
+          yes | "$SDKMGR" "platforms;android-37" "build-tools;37.0.0"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
