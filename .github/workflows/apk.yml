@@ -1,0 +1,74 @@
+# Builds the Tara Android release APK on every push to app-dev and attaches it to a GitHub Release
+# named tara-<date>-<sha> (docs/app/CLAUDE.md, CI section). Uses no untrusted event inputs.
+name: Android APK
+
+on:
+  push:
+    branches: [app-dev]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore binary assets (icons, gradle wrapper, fonts)
+        working-directory: .
+        run: bash tools/restore-binaries.sh
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Regenerate data and the 3D bundle from the web app
+        working-directory: .
+        run: |
+          node tools/build-app-data.mjs
+          node tools/build-p3d.mjs
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+          TAG="tara-$(date -u +%Y%m%d)-${SHA}"
+          cp build/app/outputs/flutter-apk/app-release.apk "${TAG}.apk"
+          gh release create "$TAG" "${TAG}.apk" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --notes "Release APK built from ${GITHUB_SHA} on app-dev." \
+            --prerelease
