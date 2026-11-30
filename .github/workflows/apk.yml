@@ -28,18 +28,6 @@ jobs:
         working-directory: .
         run: bash tools/restore-binaries.sh
 
-      - name: Patch compileSdk to 37 (dependencies require Android API 37+)
-        working-directory: .
-        run: sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/' app/android/app/build.gradle.kts
-
-      - name: Install Android API 37 platform and build tools
-        run: |
-          SDKMGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          [ -x "$SDKMGR" ] || SDKMGR=sdkmanager
-          yes | "$SDKMGR" --licenses > /dev/null || true
-          "$SDKMGR" --update || true
-          "$SDKMGR" --channel=3 "platforms;android-37" "build-tools;37.0.0" || "$SDKMGR" "platforms;android-37" "build-tools;37.0.0"
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -78,8 +66,7 @@ jobs:
         run: |
           SHA=$(git rev-parse --short HEAD)
           TAG="tara-$(date -u +%Y%m%d)-${SHA}"
-          cp build/app/outputs/flutter-apk/app-release.apk "${TAG}.apk"
-          gh release create "$TAG" "${TAG}.apk" \
+          cp build/app/outputs/flutter-apk/app-release.apk "${TAG}.apk" \
             --target "$GITHUB_SHA" \
             --title "$TAG" \
             --notes "Release APK built from ${GITHUB_SHA} on app-dev." \
