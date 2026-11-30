@@ -36,7 +36,9 @@ jobs:
         run: |
           SDKMGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$SDKMGR" ] || SDKMGR=sdkmanager
-          yes | "$SDKMGR" "platforms;android-37" "build-tools;37.0.0"
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" --update || true
+          "$SDKMGR" --channel=3 "platforms;android-37" "build-tools;37.0.0" || "$SDKMGR" "platforms;android-37" "build-tools;37.0.0"
 
       - uses: actions/setup-java@v4
         with:
