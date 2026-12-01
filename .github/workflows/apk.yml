@@ -66,7 +66,8 @@ jobs:
         run: |
           SHA=$(git rev-parse --short HEAD)
           TAG="tara-$(date -u +%Y%m%d)-${SHA}"
-          cp build/app/outputs/flutter-apk/app-release.apk "${TAG}.apk" \
+          cp build/app/outputs/flutter-apk/app-release.apk "${TAG}.apk"
+          gh release create "$TAG" "${TAG}.apk" \
             --target "$GITHUB_SHA" \
             --title "$TAG" \
             --notes "Release APK built from ${GITHUB_SHA} on app-dev." \
