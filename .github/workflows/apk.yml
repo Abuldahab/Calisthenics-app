@@ -4,11 +4,11 @@ name: Android APK
 
 on:
   push:
-    branches: [app-dev]
+    branches: [app-dev, 'fix/tara-android']
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: apk-${{ github.ref }}
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: actions/setup-node@v4
         with:
@@ -40,6 +40,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.50.2'
           cache: true
 
       - name: Regenerate data and the 3D bundle from the web app
@@ -49,7 +50,7 @@ jobs:
           node tools/build-p3d.mjs
 
       - name: Dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Analyze
         run: flutter analyze
@@ -60,15 +61,30 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release
 
-      - name: Publish GitHub Release
+      - name: Upload APK for testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: tara-android-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/heads/app-dev'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tara-android-apk
+      - name: Publish GitHub prerelease
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          SHA=$(git rev-parse --short HEAD)
-          TAG="tara-$(date -u +%Y%m%d)-${SHA}"
-          cp build/app/outputs/flutter-apk/app-release.apk "${TAG}.apk"
-          gh release create "$TAG" "${TAG}.apk" \
-            --target "$GITHUB_SHA" \
-            --title "$TAG" \
-            --notes "Release APK built from ${GITHUB_SHA} on app-dev." \
-            --prerelease
+          TAG="tara-$(date -u +%Y%m%d)-${GITHUB_SHA:0:7}"
+          mv app-release.apk "$TAG.apk"
+          gh release create "$TAG" "$TAG.apk" \
+            --target "$GITHUB_SHA" --title "$TAG" --prerelease \
+            --notes "Test APK built from ${GITHUB_SHA} on app-dev; debug-signed."
