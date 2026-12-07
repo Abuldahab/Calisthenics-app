@@ -1,4 +1,4 @@
-# Tara Android 1.0.1 test build
+# Tara Android 1.0.2 test build
 
 The Android source is on the Android branch of Calisthenics-app. Its existing web counterpart is on `tara-dev`. The native app uses Drift over local SQLite and its own assets. The Rank Up write-up in `docs/reports/rankup-teardown.md` is a behavioral reference, not a dependency.
 
@@ -9,11 +9,12 @@ The Android source is on the Android branch of Calisthenics-app. Its existing we
 - Skill ladder progress with confirmation; progress and the log event are saved together.
 - Weekly reward claim and quest EXP are tracked locally. A week cannot be claimed twice. The finish screen shows the earned EXP after the daily cap.
 - Backups exported by Tara web merge workout records and ladder events in one SQLite transaction. Duplicate input rows and re-imports don't duplicate records. This is not a full migration of the web game's ranks, achievements, shields, or closet.
+- Account → Android backup saves or merges a portable JSON copy of finished sessions, notes, settings and progress. Android automatic backup and app-data transfer are disabled by the manifest and extraction rules; choose a local folder for a private manual backup. Live workouts and timers are not portable.
 - JDK 21 runs Gradle, while Java and Kotlin sources still target 17. The old APK runner crashed inside Android Lint when it tried to call a JDK 21 method on JDK 17. Lint is not bypassed. The review branch uploads a test artifact only; it does not publish a GitHub Release.
 
 ## Still outstanding
 
-Health Connect, plan generation and meal planning, reminder inbox, achievements and cosmetic rewards, full Android backup and restore, and real-device QA. Reference screenshots and the user's videos are not committed, so screen-for-screen parity is not verified. Keep Tara artwork original and don't add any Rank Up binaries or assets.
+Health Connect, plan generation and meal planning, reminder inbox, achievements and cosmetic rewards, real-device QA and full transfer of historical web game rewards. Reference screenshots and the user's videos are not committed, so screen-for-screen parity is not verified. Keep Tara artwork original and don't add any Rank Up binaries or assets.
 
 ## Reproduce
 
