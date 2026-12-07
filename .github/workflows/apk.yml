@@ -61,6 +61,18 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release
 
+      - name: Verify test APK identity and signature
+        if: github.ref == 'refs/heads/fix/tara-android'
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$build_tools/apksigner" verify --print-certs "$apk"
+          "$build_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/tara-badging.txt"
+          head -n 1 "$RUNNER_TEMP/tara-badging.txt"
+          grep -F "package: name='app.tara.tara_app'" "$RUNNER_TEMP/tara-badging.txt"
+          sha256sum "$apk"
+
       - name: Upload APK for testing
         uses: actions/upload-artifact@v4
         with:
