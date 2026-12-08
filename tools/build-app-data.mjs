@@ -70,6 +70,8 @@ const exercises = [];
 const seen = new Map();
 function push(e) {
   if (seen.has(e.id)) return;
+  const clip=VIDEO[e.name];
+  e.clip=clip && fs.existsSync(path.join(ROOT,'videos','v_'+clip+'.mp4')) ? clip : null;
   seen.set(e.id, e);
   exercises.push(e);
 }

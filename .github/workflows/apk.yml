@@ -1,11 +1,8 @@
-# Builds the Tara Android release APK on every push to app-dev and attaches it to a GitHub Release
-# named tara-<date>-<sha> (docs/app/CLAUDE.md, CI section). Uses no untrusted event inputs.
 name: Android APK
 
 on:
   push:
-    branches: [app-dev, 'fix/tara-android']
-  workflow_dispatch:
+    branches: ['fix/tara-android']
 
 permissions:
   contents: read
@@ -48,6 +45,8 @@ jobs:
         run: |
           node tools/build-app-data.mjs
           node tools/build-p3d.mjs
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          node tools/build-exercise-frames.mjs
 
       - name: Dependencies
         run: flutter pub get --enforce-lockfile
@@ -72,6 +71,17 @@ jobs:
           head -n 1 "$RUNNER_TEMP/tara-badging.txt"
           grep -F "package: name='app.tara.tara_app'" "$RUNNER_TEMP/tara-badging.txt"
           sha256sum "$apk"
+          python3 - "$apk" <<'CHECK'
+          import sys, json, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              base = 'assets/flutter_assets/assets/'
+              entries = json.loads(apk.read(base+'data/exercises.json'))
+              for e in entries:
+                  frames = [e['clip']+suffix for suffix in ['-0','-1']] if e.get('clip') else ['muscles-'+'-'.join(e['main'])]
+                  for frame in frames:
+                      assert apk.read(base+'frames/'+frame+'.webp')[:4] == b'RIFF', frame
+              print('Verified packaged illustrations for',len(entries),'exercises')
+          CHECK
 
       - name: Upload APK for testing
         uses: actions/upload-artifact@v4
@@ -80,23 +90,16 @@ jobs:
           path: app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
-  publish:
-    if: github.ref == 'refs/heads/app-dev'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
+      - name: Enable emulator acceleration
+        if: github.ref == 'refs/heads/fix/tara-android'
+        run: sudo chmod a+rw /dev/kvm
+
+      - name: Verify Android timer delivery on API 35
+        if: github.ref == 'refs/heads/fix/tara-android'
+        uses: reactivecircus/android-emulator-runner@v2
         with:
-          name: tara-android-apk
-      - name: Publish GitHub prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          TAG="tara-$(date -u +%Y%m%d)-${GITHUB_SHA:0:7}"
-          mv app-release.apk "$TAG.apk"
-          gh release create "$TAG" "$TAG.apk" \
-            --target "$GITHUB_SHA" --title "$TAG" --prerelease \
-            --notes "Test APK built from ${GITHUB_SHA} on app-dev; debug-signed."
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash tools/test-android-timers.sh
