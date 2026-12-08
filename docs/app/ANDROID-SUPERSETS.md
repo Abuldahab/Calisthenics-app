@@ -1,0 +1,6 @@
+# Android 1.0.6 test slice
+
+- Pair two specific pending work sets on different exercise rows inside a live workout. The first completed entry takes the user to the linked set without rest; the second uses its own configured rest. Pair IDs survive draft recovery, SQLite history, and native JSON backup. Removing one unstarted partner unlinks its peer without altering an already logged set. These are individual pairs, not saved routine-level supersets or nested circuits.
+- Steps can be opened from the Player or Guide independently of the live 3D view. Catalog entries with existing Tara footage show two offline reference stills and original cues. The photos are labeled as references, not claimed as verified start/end for every move. Entries without footage show their text cues and an explicit status rather than a misleading anatomy picture.
+- SQLite adds one nullable column through schema v1→v2 migration; old records and backups remain readable. Migration and backup paths are tested using synthetic data.
+- New Muse-generated videos and step stills are not bundled pending visual/legal review. No changes to 1.0.4 alert timing or calendar constraints. No production signing or public release.
